@@ -1,0 +1,4276 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>Mergefolk v5.23</title>
+  <style>
+    :root {
+      --resource: #ff8c42;
+      --population: #4ecb71;
+      --tech: #3b8cff;
+      --military: #ff5e8c;
+      --gold: #ffd700;
+      --ink: #233044;
+      --muted: #6a7382;
+      --panel: rgba(255, 255, 255, .78);
+      --line: rgba(35, 48, 68, .12);
+      --shadow: 0 10px 28px rgba(44, 60, 86, .14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #fffbf5 0%, #fff3e0 100%);
+      touch-action: none;
+      user-select: none;
+    }
+
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+    }
+
+    .phone {
+      width: min(100vw, 430px);
+      height: min(100vh, 900px);
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fffbf5 0%, #fff3e0 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 18px;
+    }
+    .screen.active { display: flex; }
+
+    #mainMenu {
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 42px 22px 26px;
+      background:
+        linear-gradient(180deg, rgba(255, 253, 247, .92) 0%, rgba(255, 249, 235, .78) 42%, rgba(255, 236, 208, .86) 100%),
+        var(--asset-main-kingdom, none),
+        linear-gradient(180deg, #fffbf5 0%, #fff3e0 100%);
+      background-size: cover;
+      background-position: center;
+    }
+
+    .brand {
+      text-align: center;
+      margin-top: 6px;
+      padding: 8px 14px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.28);
+      backdrop-filter: blur(1px);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 38px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+    .brand p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .kingdom {
+      width: min(260px, 88%);
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(255, 215, 0, .35);
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(44,60,86,.1);
+    }
+    .kingdom strong { display: block; font-size: 17px; margin-bottom: 8px; }
+    .kingdom strong .accent { color: #ff8c42; }
+    .xp {
+      width: 100%;
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #ececf0;
+    }
+    .xp span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ffd700, #ffb84d);
+    }
+    .power { margin-top: 8px; color: var(--muted); font-size: 14px; }
+    .power strong { color: #233044; font-size: 15px; }
+    .spiritStrip {
+      width: min(368px, 96%);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .spiritCard {
+      min-height: 112px;
+      padding: 8px 5px 7px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.8);
+      border: 1px solid rgba(255,255,255,.88);
+      text-align: center;
+      box-shadow: 0 6px 14px rgba(36, 46, 66, .08);
+      overflow: hidden;
+    }
+    .spiritCard.unlocked { cursor: pointer; }
+    .spiritCard.locked {
+      opacity: .62;
+      background: rgba(242, 236, 226, .66);
+      filter: grayscale(.35);
+    }
+    .spiritCard.evolved {
+      animation: spiritBounce .5s ease;
+      box-shadow: 0 0 0 2px rgba(255,215,0,.6), 0 10px 18px rgba(255, 184, 77, .2);
+    }
+    .spiritAvatar {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 4px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.7);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 4px 10px rgba(35,48,68,.1);
+      overflow: hidden;
+    }
+    .spiritAvatar img {
+      width: 46px;
+      height: 46px;
+      object-fit: contain;
+      border-radius: 999px;
+      filter: drop-shadow(0 4px 5px rgba(35,48,68,.18));
+    }
+    .spiritCard strong { display: block; margin-top: 3px; font-size: 12px; color: #233044; }
+    .spiritCard .stage { display: block; margin-top: 1px; font-size: 10px; color: var(--muted); }
+    .spiritCard .stage .lineName { font-weight: 900; }
+    .spiritCard .spiritProgress {
+      width: 100%;
+      height: 6px;
+      margin-top: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #f0e6d8;
+    }
+    .spiritCard .spiritProgress span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      transition: width .3s ease-out;
+    }
+    .spiritCard .progressMeta {
+      display: block;
+      margin-top: 3px;
+      color: #3f4a5c;
+      font-size: 9px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .spiritCard.legend .spiritProgress span {
+      background: linear-gradient(90deg, #ffd700, #fff0a6, #ffd700) !important;
+      animation: legendPulse 2s ease-in-out infinite;
+    }
+    .spiritCard .quote { display: none; }
+    @keyframes spiritBounce {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-5px); }
+    }
+    @keyframes legendPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.25); }
+    }
+
+    .modeGrid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .modeBtn {
+      min-height: 128px;
+      padding: 14px 10px;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 8px 18px rgba(36, 46, 66, .16);
+    }
+    .modeIcon {
+      width: 46px;
+      height: 46px;
+      display: block;
+      margin: 0 auto 8px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(35,48,68,.16));
+    }
+    .modeTitle {
+      display: block;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .modeBtn small {
+      display: block;
+      margin-top: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: .92;
+      line-height: 1.35;
+    }
+    .adventureBtn { background: linear-gradient(180deg, #ff8c42, #ffad68); }
+    .classicBtn { background: linear-gradient(180deg, #7b8cff, #a6b0ff); }
+
+    .bottomNav {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+    }
+    .iconBtn {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .78);
+      border: 1px solid var(--line);
+      font-size: 0;
+      box-shadow: 0 6px 14px rgba(36, 46, 66, .09);
+    }
+    .iconBtn img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .adventureMapScreen {
+      flex-direction: column;
+      gap: 10px;
+      padding: 0;
+      color: #5b3f2a;
+      background:
+        linear-gradient(180deg, rgba(255,247,229,.76), rgba(255,228,200,.52)),
+        var(--asset-adventure-scene, none),
+        var(--asset-adventure-panel, none);
+      background-size: cover;
+      background-position: center;
+    }
+    .mapHeader {
+      height: 78px;
+      display: grid;
+      grid-template-columns: 54px 1fr 54px;
+      align-items: center;
+      padding: 14px 6px 0;
+      background: rgba(255, 246, 223, .72);
+      box-shadow: 0 4px 14px rgba(128, 76, 46, .14);
+      border-bottom: 1px solid rgba(255,255,255,.5);
+    }
+    .mapHeader h2 {
+      margin: 0;
+      text-align: center;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: 0;
+      color: #7d4b29;
+      text-shadow: 0 2px 0 rgba(255,255,255,.42);
+    }
+    .mapCrown {
+      width: 58px;
+      height: 58px;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 4px rgba(125,74,42,.18));
+    }
+    .mapCrown img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .mapBack {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(255,255,255,.64);
+      color: #8a5532;
+      font-size: 0;
+      font-weight: 900;
+    }
+    .mapBack img {
+      width: 31px;
+      height: 31px;
+      object-fit: contain;
+    }
+    .mapIntro {
+      text-align: center;
+      padding-top: 2px;
+    }
+    .mapTrophy {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto;
+      font-size: 0;
+      line-height: 1;
+      color: rgba(126, 75, 39, .72);
+      filter: drop-shadow(0 6px 0 rgba(255,255,255,.28));
+    }
+    .mapTrophy img {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+    }
+    .mapIntro p {
+      margin: 3px auto 0;
+      width: 260px;
+      max-width: 86%;
+      font-size: 14px;
+      line-height: 1.35;
+      font-weight: 800;
+      color: #7d4b29;
+    }
+    .mapPath {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      margin: 0 12px 8px;
+      border-radius: 8px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255,251,231,.88) 0%, rgba(246,250,225,.86) 58%, rgba(232,246,220,.9) 100%),
+        linear-gradient(180deg, #fff7df 0%, #f3f8df 58%, #e8f5dc 100%);
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .mapRoute {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .mapRoute polyline {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 2px 0 rgba(255,255,255,.4));
+    }
+    .mapRoute .mapRouteInner {
+      stroke: transparent;
+      stroke-width: .9;
+      stroke-dasharray: 1 4;
+    }
+    .mapCell {
+      position: absolute;
+      left: var(--map-x, 50%);
+      top: var(--map-y, 50%);
+      width: clamp(18px, 4.7vw, 22px);
+      height: clamp(18px, 4.7vw, 22px);
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: rgba(255, 250, 230, .82);
+      border: 1px solid rgba(142, 84, 46, .2);
+      box-shadow: 0 2px 0 rgba(186,143,96,.16), inset 0 1px 0 rgba(255,255,255,.74);
+      color: rgba(104, 65, 38, .48);
+      font-size: 8px;
+      font-weight: 900;
+      transform: translate(-50%, -50%);
+    }
+    .mapCell.done {
+      background: linear-gradient(180deg, #c4f8ce, #71df8b);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.45);
+      color: #27533b;
+    }
+    .mapCell.current {
+      background: linear-gradient(180deg, #ffe978, #ffb829);
+      border-color: rgba(255,255,255,.86);
+      color: #6b3b18;
+      font-size: 14px;
+      transform: translate(-50%, -54%) scale(1.1);
+      box-shadow: 0 6px 14px rgba(35,48,68,.24), inset 0 2px 0 rgba(255,255,255,.65);
+      z-index: 1;
+    }
+    .mapCell.locked {
+      opacity: .26;
+    }
+    .mapCell.start {
+      outline: 2px solid rgba(255,255,255,.72);
+      outline-offset: -3px;
+    }
+    .mapCell.start:not(.current):not(.done) {
+      outline: 0;
+    }
+    .mapFooter {
+      padding: 9px 0 12px;
+      background: rgba(255, 241, 210, .56);
+      border-top: 1px solid rgba(255,255,255,.42);
+      display: grid;
+      place-items: center;
+    }
+    .levelStartBtn {
+      width: min(226px, 68%);
+      height: 58px;
+      border-radius: 8px;
+      color: #fff;
+      background: linear-gradient(180deg, #ff9f57, #f07645);
+      box-shadow: 0 5px 0 #c95832, 0 10px 20px rgba(125,74,42,.2);
+      font-size: 26px;
+      font-weight: 1000;
+      text-shadow: 0 2px 2px rgba(0,0,0,.22);
+    }
+
+    .gameScreen {
+      flex-direction: column;
+      gap: 8px;
+      background: linear-gradient(180deg, #e8f4fd 0%, #d4e8fb 100%);
+    }
+    body.game-active .gameSettingsBtn,
+    body.game-active .meditationBtn,
+    .phone.playing .gameSettingsBtn,
+    .phone.playing .meditationBtn { display: grid; }
+    .gameSettingsBtn,
+    .meditationBtn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 90;
+      display: none;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .82);
+      border: 1px solid var(--line);
+      box-shadow: 0 6px 16px rgba(35, 48, 68, .14);
+      font-size: 21px;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    .gameSettingsBtn img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+    .meditationBtn img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+    }
+    .meditationBtn {
+      right: 70px;
+      left: auto;
+      width: 46px;
+      height: 46px;
+      color: #4e675b;
+      background: rgba(235, 250, 239, .9);
+      padding: 0;
+      overflow: visible;
+    }
+    .meditationBtn::before {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: 12px;
+    }
+    .meditationBtn img {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      pointer-events: none;
+    }
+    .meditationBtn.active {
+      color: #fff;
+      background: linear-gradient(180deg, #77b894, #4d8f70);
+      box-shadow: 0 7px 18px rgba(77, 143, 112, .28);
+    }
+    #classicScreen {
+      background: linear-gradient(180deg, #f0ebf8 0%, #e2d9f0 100%);
+    }
+
+    .topBar {
+      height: 44px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 0 56px 0 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .62);
+      border: 1px solid var(--line);
+      font-weight: 800;
+    }
+    .progress { display: none; }
+    .classicTop {
+      position: relative;
+      height: 62px;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+      padding: 0 56px;
+      color: #5041ad;
+    }
+    .bestScore {
+      position: absolute;
+      top: 4px;
+      left: 16px;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.42);
+      color: #ffca17;
+      font-size: 16px;
+      font-weight: 1000;
+      text-shadow: 0 1px 0 rgba(255,255,255,.9), 0 2px 4px rgba(35,48,68,.18);
+    }
+    .classicScoreBig {
+      justify-self: center;
+      margin-top: 3px;
+      font-size: 40px;
+      line-height: 1;
+      font-weight: 1000;
+      letter-spacing: 0;
+      text-shadow: 0 4px 0 rgba(80, 65, 173, .16);
+    }
+    .classicScoreBig::before,
+    .classicScoreBig::after {
+      content: none;
+    }
+
+    .boardWrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+    }
+    .nextCanvas {
+      width: 78px !important;
+      height: 78px !important;
+      border-radius: 10px;
+      background: transparent;
+      filter: drop-shadow(0 8px 5px rgba(35,48,68,.28));
+    }
+    .nextPreviewRow {
+      min-height: 78px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin-top: -2px;
+    }
+    .nextPreview {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+    }
+    .nextPreviewLabel {
+      min-height: 14px;
+      color: #5f6b7e;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .nextCanvas.later {
+      width: 50px !important;
+      height: 50px !important;
+      opacity: .72;
+      filter: drop-shadow(0 5px 4px rgba(35,48,68,.2));
+    }
+    .goalText {
+      min-width: 74px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      color: #233044;
+      background: rgba(255,255,255,.65);
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .topBar .goalText {
+      min-width: 0;
+      width: 100%;
+      justify-self: stretch;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .hudHidden { display: none; }
+
+    .itemBar {
+      min-height: 52px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 48px;
+    }
+    .classicCombo {
+      position: absolute;
+      left: 50%;
+      bottom: 146px;
+      transform: translateX(-50%);
+      min-width: 86px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(35, 48, 68, .72);
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: auto;
+      transition: opacity .16s ease, transform .16s ease;
+    }
+    .classicCombo.active {
+      opacity: .92;
+      transform: translateX(-50%) translateY(-112px);
+    }
+    .itemBtn {
+      position: relative;
+      height: 48px;
+      width: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .74);
+      border: 1px solid var(--line);
+      font-weight: 900;
+      font-size: 18px;
+    }
+    .itemBtn.locked { opacity: .92; }
+    .itemBtn.empty { opacity: 1; }
+    .itemBtn.active {
+      outline: 3px solid var(--gold);
+      background: rgba(255, 247, 204, .96);
+    }
+    .itemIcon {
+      line-height: 1;
+      font-size: 20px;
+    }
+    .itemIcon.assetIcon {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 3px rgba(35,48,68,.16));
+    }
+    .itemBadge {
+      position: absolute;
+      right: -5px;
+      top: -5px;
+      width: 17px;
+      min-width: 17px;
+      height: 17px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border-radius: 999px;
+      box-sizing: border-box;
+      color: #fff;
+      background: #ff3b4f;
+      border: 2px solid rgba(255,255,255,.95);
+      box-shadow: 0 2px 5px rgba(35,48,68,.18);
+      font-size: 11px;
+      font-weight: 1000;
+      line-height: 1;
+      text-align: center;
+    }
+    .itemBtn.empty .itemBadge {
+      width: 19px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0;
+      font-size: 14px;
+    }
+    .itemAdMark {
+      position: absolute;
+      right: -8px;
+      bottom: -5px;
+      width: 20px;
+      height: 20px;
+      display: block;
+      border-radius: 999px;
+      background: #12c447;
+      border: 2px solid rgba(255,255,255,.96);
+      box-shadow: 0 2px 5px rgba(35,48,68,.18);
+      pointer-events: none;
+    }
+    .itemAdMark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-36%, -50%);
+      width: 0;
+      height: 0;
+      border-top: 4px solid transparent;
+      border-bottom: 4px solid transparent;
+      border-left: 6px solid #fff;
+    }
+    .banner {
+      height: 50px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .55);
+      border: 1px dashed rgba(35, 48, 68, .22);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .modalLayer {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 22px;
+      background: rgba(35, 48, 68, .22);
+      z-index: 120;
+    }
+    .modalLayer.show { display: grid; }
+    .modal {
+      width: min(320px, 100%);
+      padding: 18px;
+      border-radius: 8px;
+      background: #fffef9;
+      border: 1px solid rgba(255, 215, 0, .5);
+      box-shadow: var(--shadow);
+      text-align: center;
+      position: relative;
+    }
+    .modal.restModal {
+      overflow: hidden;
+      background-image: linear-gradient(rgba(255, 254, 249, .9), rgba(255, 254, 249, .96)), var(--asset-rest-night);
+      background-size: cover;
+      background-position: center;
+    }
+    .modal.letterModal {
+      overflow: hidden;
+      width: min(334px, 100%);
+      padding: 24px 22px 20px;
+      background:
+        linear-gradient(rgba(255, 253, 244, .84), rgba(255, 250, 234, .9)),
+        var(--asset-thank-letter-panel),
+        #fff9e8;
+      background-size: 100% 100%, 100% 100%, cover;
+      background-position: center;
+      border-color: rgba(236, 185, 74, .72);
+      box-shadow: 0 18px 40px rgba(94, 58, 32, .22);
+    }
+    .modal.letterModal h2 {
+      color: #7d4b29;
+    }
+    .modal.letterModal .modalLead {
+      color: #ff7f42;
+      font-size: 17px;
+      line-height: 1.28;
+    }
+    .modal h2 { margin: 0 0 10px; font-size: 22px; }
+    .modal p { margin: 8px 0; color: var(--muted); line-height: 1.35; white-space: normal; }
+    .modalLead {
+      display: block;
+      margin-bottom: 10px;
+      color: #667085;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .modalStats {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .awardList {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+      text-align: left;
+    }
+    .awardItem {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f5f8ff;
+      color: #536177;
+      font-weight: 900;
+    }
+    .awardIcon {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fff0a6, #ffc43b);
+      color: #8a5532;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.65), 0 2px 5px rgba(35,48,68,.12);
+      font-size: 16px;
+    }
+    .awardName {
+      color: #233044;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+    .awardPower {
+      color: #ff8c42;
+      font-size: 14px;
+    }
+    .modalStars {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin: 0 0 10px;
+      min-height: 30px;
+    }
+    .modalStar {
+      position: relative;
+      width: 27px;
+      height: 27px;
+      display: inline-grid;
+      place-items: center;
+      color: #ccd3df;
+      font-size: 25px;
+      line-height: 1;
+      transform-origin: 50% 70%;
+    }
+    .modalStar.filled {
+      color: #ffc43b;
+      text-shadow: 0 2px 0 #b8791f, 0 5px 9px rgba(184,121,31,.22);
+      animation: starPop .5s cubic-bezier(.22,1.5,.45,1) both;
+      animation-delay: calc(var(--star-index, 0) * 110ms);
+    }
+    .modalStar.empty {
+      color: #d6dce8;
+      text-shadow: 0 1px 0 rgba(255,255,255,.9);
+    }
+    @keyframes starPop {
+      0% { transform: scale(.55) rotate(-10deg); opacity: 0; }
+      60% { transform: scale(1.2) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    .modalStat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #f5f8ff;
+      color: #556173;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .modalStat b {
+      color: #ff8c42;
+      font-size: 18px;
+    }
+    .spiritDetail {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 10px;
+      align-items: center;
+      text-align: left;
+    }
+    .spiritDetail img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #f5f8ff;
+    }
+    .spiritDetailText {
+      display: grid;
+      gap: 5px;
+    }
+    .spiritDetailText .quoteLine {
+      color: #ff7f42;
+      font-size: 15px;
+      font-weight: 1000;
+      line-height: 1.2;
+    }
+    .spiritDetailText .metaLine {
+      color: #58657a;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .modalActions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .modalActions:empty {
+      display: none;
+      margin-top: 0;
+    }
+    .modalActions.single {
+      grid-template-columns: minmax(130px, 190px);
+      justify-content: center;
+    }
+    .modalActions.iconGrid {
+      grid-template-columns: repeat(auto-fit, minmax(96px, 130px));
+      justify-content: center;
+    }
+    .modalActions.iconGrid.single {
+      grid-template-columns: minmax(88px, 126px);
+    }
+    .modalActions button {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 0;
+      min-height: 48px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 800;
+      background: #3b8cff;
+    }
+    .modalActions button.iconOnly span {
+      font-size: 12px;
+      line-height: 1.05;
+    }
+    .modalActions button img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .modalClose {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      color: #7a4b2c;
+      background: rgba(255,255,255,.74);
+      border: 1px solid rgba(125,74,42,.12);
+      font-size: 18px;
+      font-weight: 1000;
+      line-height: 1;
+      box-shadow: 0 2px 6px rgba(35,48,68,.1);
+    }
+    .modalAdMark {
+      position: absolute;
+      right: 7px;
+      top: 6px;
+      display: block;
+      width: 16px;
+      height: 16px;
+      color: #fff;
+      background: #12c447;
+      border: 2px solid rgba(255,255,255,.96);
+      border-radius: 999px;
+      font-size: 0;
+      filter: drop-shadow(0 1px 1px rgba(35,48,68,.18));
+    }
+    .modalAdMark::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-36%, -50%);
+      width: 0;
+      height: 0;
+      border-top: 4px solid transparent;
+      border-bottom: 4px solid transparent;
+      border-left: 6px solid #fff;
+    }
+    .modalActions button.secondary { color: var(--ink); background: #edf1f6; }
+
+    .buildingTip {
+      position: absolute;
+      left: 50%;
+      bottom: 176px;
+      z-index: 40;
+      min-width: 210px;
+      max-width: calc(100% - 32px);
+      padding: 12px 14px;
+      border-radius: 8px;
+      color: #172033;
+      background:
+        linear-gradient(rgba(255, 252, 230, .92), rgba(255, 252, 230, .92)),
+        var(--asset-tip-panel, none),
+        rgba(255, 252, 230, .98);
+      background-size: cover;
+      background-position: center;
+      border: 2px solid #ffd24d;
+      box-shadow: 0 12px 28px rgba(35, 48, 68, .24);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, 8px);
+      transition: opacity .16s ease, transform .16s ease;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .buildingTip.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .buildingTip strong {
+      display: block;
+      margin-bottom: 2px;
+      color: #0e1726;
+      font-size: 16px;
+    }
+    .buildingTip button {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: #fff;
+      background: #f07645;
+      font-weight: 900;
+    }
+    .dialogBubble {
+      position: absolute;
+      left: 50%;
+      top: 76px;
+      z-index: 35;
+      max-width: calc(100% - 36px);
+      min-width: 210px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(255, 248, 231, .96);
+      background-image: var(--asset-dialog-bubble);
+      background-size: 100% 100%;
+      border: 1px solid #e8d5a0;
+      color: #5d4037;
+      box-shadow: 0 8px 20px rgba(80, 56, 36, .16);
+      font-size: 14px;
+      font-weight: 800;
+      text-align: left;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -8px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .dialogBubble.withAvatar {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 9px;
+      align-items: center;
+    }
+    .dialogBubble img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: rgba(255,255,255,.72);
+    }
+    .dialogBubble .dialogText {
+      display: block;
+      min-width: 0;
+      color: #5d4037;
+      font-size: 13px;
+      line-height: 1.2;
+      font-weight: 900;
+    }
+    .dialogBubble .dialogName {
+      display: block;
+      color: #ff7f42;
+      font-size: 11px;
+      line-height: 1.1;
+      font-weight: 1000;
+      margin-bottom: 2px;
+    }
+    .dialogBubble.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .meditationOverlay {
+      position: absolute;
+      left: 50%;
+      top: 96px;
+      z-index: 34;
+      display: none;
+      min-width: 190px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: #5d4037;
+      background: rgba(255, 248, 231, .94);
+      border: 1px solid rgba(255, 215, 0, .55);
+      box-shadow: 0 8px 22px rgba(80, 56, 36, .14);
+      text-align: center;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .meditationOverlay.show { display: block; }
+    .meditationOverlay strong { display: block; font-size: 14px; }
+    .meditationOverlay small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .debugPanel {
+      position: absolute;
+      left: 8px;
+      top: 78px;
+      bottom: auto;
+      z-index: 12;
+      width: min(190px, calc(100% - 16px));
+      max-height: 36%;
+      overflow: auto;
+      display: none;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(22, 28, 38, .9);
+      color: #fff;
+      font-size: 12px;
+    }
+    .adventureMapScreen.active ~ .debugPanel {
+      top: 84px;
+      bottom: auto;
+      max-height: 32%;
+    }
+    .debugPanel.show { display: block; }
+    .debugDrag {
+      cursor: move;
+      margin: -2px -2px 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,.12);
+      font-weight: 900;
+    }
+    .debugPanel button {
+      min-height: 32px;
+      margin: 3px;
+      padding: 4px 8px;
+      color: #fff;
+      background: rgba(255,255,255,.16);
+      border-radius: 6px;
+    }
+    .debugPanel pre {
+      white-space: pre-wrap;
+      margin: 8px 0 0;
+      color: #c7f7d2;
+    }
+    .debugControl {
+      margin: 8px 2px;
+      padding: 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,.1);
+    }
+    .debugControl label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .debugControl input,
+    .debugControl select { width: 100%; }
+
+    @media (max-width: 460px) {
+      .app { padding: 0; }
+      .phone { width: 100vw; height: 100vh; border-radius: 0; }
+      .screen { padding: 12px; }
+      #mainMenu { padding: 36px 16px 22px; }
+    }
+  </style>
+  <script src="../mobile/capacitor-admob-bridge.js"></script>
+  <script src="https://cdn.gameanalytics.com/sdk/v2/gameanalytics.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <main class="phone" id="phone">
+      <section class="screen active" id="mainMenu">
+        <div class="brand">
+          <h1>Mergefolk</h1>
+          <p>Gentle merge kingdom</p>
+        </div>
+        <div class="kingdom">
+          <strong id="kingdomLevel"><span class="accent">Lv.1</span> Kingdom</strong>
+          <div class="xp"><span id="kingdomXp"></span></div>
+          <div class="power" id="kingdomPower">0 Power</div>
+        </div>
+        <div class="spiritStrip" id="spiritStrip"></div>
+        <div class="modeGrid">
+          <button class="modeBtn adventureBtn" id="adventureBtn">
+            <img class="modeIcon" src="../art/ui/icons/adventure.png" alt="">
+            <span class="modeTitle">Adventure</span>
+            <small id="adventureMeta">Lv 1<br>---</small>
+          </button>
+          <button class="modeBtn classicBtn" id="classicBtn">
+            <img class="modeIcon" src="../art/ui/icons/classic.png" alt="">
+            <span class="modeTitle">Classic</span>
+            <small id="classicMeta">Best 0<br>Local</small>
+          </button>
+        </div>
+        <div class="bottomNav">
+          <button class="iconBtn" id="settingsBtn" title="Settings"><img src="../art/ui/icons/settings.png" alt=""></button>
+          <button class="iconBtn" id="achievementsBtn" title="Achievements"><img src="../art/ui/icons/achievements.png" alt=""></button>
+          <button class="iconBtn" id="rankingBtn" title="Ranking"><img src="../art/ui/icons/ranking.png" alt=""></button>
+        </div>
+      </section>
+      <section class="screen adventureMapScreen" id="adventureMap">
+        <div class="mapHeader"><button class="mapBack" id="mapBackBtn" title="Back"><img src="../art/ui/icons/back.png" alt=""></button><h2>Adventure</h2><span></span></div>
+        <div class="mapIntro"><div class="mapTrophy mapCrown" aria-hidden="true"><img src="../art/ui/icons/crown.png" alt=""></div><p>Pick one.</p></div>
+        <div class="mapPath" id="adventurePath"></div>
+        <div class="mapFooter"><button class="levelStartBtn" id="mapStartBtn">Level 1</button></div>
+      </section>
+      <section class="screen gameScreen" id="adventureScreen">
+        <div class="topBar"><span id="levelLabel">Lv 1</span><span class="goalText" id="adventureGoalText">Wish</span><div class="progress hudHidden"><span id="levelProgress"></span></div><span class="hudHidden" id="adventureScore">Happy 0</span></div>
+        <div class="boardWrap"><canvas id="adventureCanvas"></canvas></div>
+        <div class="nextPreviewRow"><div class="nextPreview"><span class="nextPreviewLabel">Next</span><canvas class="nextCanvas" id="nextAdventureCanvas" width="78" height="78"></canvas></div><div class="nextPreview"><span class="nextPreviewLabel">Later</span><canvas class="nextCanvas later" id="laterAdventureCanvas" width="50" height="50"></canvas></div></div>
+        <div class="itemBar" id="adventureItems"></div>
+      </section>
+      <section class="screen gameScreen" id="classicScreen">
+        <div class="classicTop"><div class="bestScore" id="classicBestScore">Best 0</div><div class="classicScoreBig" id="classicScore">0</div><span></span></div>
+        <div class="boardWrap"><canvas id="classicCanvas"></canvas></div>
+        <div class="nextPreviewRow"><div class="nextPreview"><span class="nextPreviewLabel">Next</span><canvas class="nextCanvas" id="nextClassicCanvas" width="78" height="78"></canvas></div><div class="nextPreview"><span class="nextPreviewLabel">Later</span><canvas class="nextCanvas later" id="laterClassicCanvas" width="50" height="50"></canvas></div></div>
+        <div class="classicCombo" id="comboLabel">Combo</div>
+        <div class="itemBar"><button class="itemBtn" data-classic-item="clear">Clear</button><button class="itemBtn" data-classic-item="swap">Swap</button><button class="itemBtn" data-classic-item="slow">Slow</button><button class="itemBtn" data-classic-item="joker">Joker</button></div>
+        <div class="banner">The spirits are sunbathing here. The kingdom is quiet today.</div>
+      </section>
+      <div class="modalLayer" id="modalLayer"><div class="modal"><button class="modalClose" id="modalCloseBtn" aria-label="Close">×</button><h2 id="modalTitle">??</h2><p id="modalText"></p><div class="modalActions" id="modalActions"></div></div></div>
+      <div class="buildingTip" id="buildingTip"></div>
+      <div class="dialogBubble" id="dialogBubble"></div>
+      <div class="meditationOverlay" id="meditationOverlay"><strong>Paused</strong><small>Tap play to continue.</small></div>
+      <button class="meditationBtn" id="meditationBtn" title="Pause"><img src="../art/ui/icons/pause.png" alt=""></button>
+      <button class="gameSettingsBtn" id="gameSettingsBtn" title="Settings"><img src="../art/ui/icons/settings.png" alt=""></button>
+      <aside class="debugPanel" id="debugPanel">
+        <div class="debugDrag" id="debugDrag">Debug v5.23</div><div id="debugStatus"></div>
+        <div class="debugControl"><label><span>Drop Speed</span><strong id="dropSpeedLabel">-- ms</strong></label><input id="dropSpeedControl" type="range" min="500" max="11000" step="100" value="6200"></div>
+        <div class="debugControl"><label><span>Mock Ad</span><strong id="mockAdLabel">success</strong></label><select id="mockAdControl"><option value="success">success</option><option value="cancelled">cancelled</option><option value="no_fill">no_fill</option><option value="load_error">load_error</option></select></div>
+        <button id="debugT5">Spawn T5</button><button id="debugJoker">Spawn Joker</button><button id="debugUnlock">Unlock All</button><button id="debugReset">Clear Save</button><button id="debugTests">Run Tests</button><pre id="debugOutput"></pre>
+      </aside>
+    </main>
+  </div>
+
+  <script src="data/mergefolk_adventure_levels_v3_en.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // ========== GameAnalytics v2 Init ==========
+    var GA = {
+      _ready: false,
+      init: function () {
+        try {
+          if (typeof GameAnalytics === 'undefined') { console.warn('[GA] SDK not loaded'); return; }
+          GameAnalytics.configure({
+            gameKey: '76dfab73c01bbeb81af5a721032f8433',
+            secretKey: '8177490bdafc3041b792592ba002b0a0ff0500ee',
+            build: '5.15'
+          });
+          GameAnalytics.initialize();
+          GA._ready = true;
+          console.log('[GA] Initialized OK');
+        } catch (e) { console.warn('[GA] Init failed:', e); }
+      },
+      progress: function (status, p1, p2, p3, score) {
+        if (!GA._ready) return;
+        try { GameAnalytics.addProgressionEvent({ progressionStatus: status, progression01: p1, progression02: p2 || '', progression03: p3 || '', score: score || 0 }); } catch (e) {}
+      },
+      resource: function (flow, currency, amount, type, item) {
+        if (!GA._ready) return;
+        try { GameAnalytics.addResourceEvent({ flowType: flow, currency: currency, amount: amount, itemType: type, itemId: item }); } catch (e) {}
+      },
+      design: function (id, value) {
+        if (!GA._ready) return;
+        try { GameAnalytics.addDesignEvent({ eventId: id, value: (value !== undefined && value !== null) ? value : null }); } catch (e) {}
+      },
+      business: function (amount, type, item) {
+        if (!GA._ready) return;
+        try { GameAnalytics.addBusinessEvent({ currency: 'USD', amount: amount, itemType: type, itemId: item, cartType: 'ad_impression', receipt: '' }); } catch (e) {}
+      },
+      error: function (msg) {
+        if (!GA._ready) return;
+        try { GameAnalytics.addErrorEvent({ severity: 'Critical', message: msg }); } catch (e) {}
+      }
+    };
+    GA.init();
+
+    const COLS = 6;
+    const ROWS = 10;
+    const BUILDING_ROW = ROWS - 1;
+    const MAX_LEVEL = 5;
+    const MAX_CHAIN = 8;
+    const SAVE_KEY = 'mergefolk_save_v5_23';
+    const MERGE_STEP_DELAY = 200;
+    const GRAVITY_STEP_DELAY = 150;
+    const DROP_SPEED_FACTOR = 1.15;
+    const DEFAULT_CLASSIC_DROP = 6200;
+
+    const LINE_ORDER = ['resource', 'population', 'tech', 'military'];
+    const LINES = {
+      resource: { name: 'Harvest', color: '#FF8C42', shape: 'circle', building: 'watermill' },
+      population: { name: 'Life', color: '#4ECB71', shape: 'diamond', building: 'treehouse' },
+      tech: { name: 'Wisdom', color: '#3B8CFF', shape: 'pentagon', building: 'lighthouse' },
+      military: { name: 'Guardian', color: '#FF5E8C', shape: 'triangle', building: 'fortress' },
+    };
+    const LEVELS = [{ level: 1, size: 28, borderWidth: 1, effect: 'none' }, { level: 2, size: 34, borderWidth: 1.5, effect: 'glow' }, { level: 3, size: 42, borderWidth: 2, effect: 'breath' }, { level: 4, size: 52, borderWidth: 2.5, effect: 'pulse' }, { level: 5, size: 64, borderWidth: 3, effect: 'starspin' }];
+    const LINE_UNLOCKS = { resource: { adventureLevel: 1, classicScore: 0 }, population: { adventureLevel: 6, classicScore: 200 }, tech: { adventureLevel: 21, classicScore: 600 }, military: { adventureLevel: 41, classicScore: 1800 } };
+    const ITEM_UNLOCKS = {
+      clear: { name: 'Clear', icon: 'C', desc: 'Select one normal piece on the board to remove it.', adventureLevel: 1, classicScore: 0, initialCount: 1, tutorial: false },
+      swap: { name: 'Swap', icon: 'S', desc: 'Refresh the current falling piece immediately.', adventureLevel: 26, classicScore: 600, initialCount: 1, tutorial: true },
+      slow: { name: 'Slow', icon: 'L', desc: 'Slow auto drop for a short time.', adventureLevel: 46, classicScore: 1200, initialCount: 1, tutorial: true },
+      joker: { name: 'Joker', icon: 'J', desc: 'Turn the current piece into a wildcard that can merge with higher tiers.', adventureLevel: 61, classicScore: 1800, initialCount: 1, tutorial: true },
+    };
+    const ASSET_DEFS = {
+      'item.clear': '../art/items/clear.png',
+      'item.swap': '../art/items/swap.png',
+      'item.slow': '../art/items/slow.png',
+      'item.joker': '../art/items/joker.png',
+      'spirit.resource': '../art/spirits/chacha.png',
+      'spirit.population': '../art/spirits/flora.png',
+      'spirit.tech': '../art/spirits/wiso.png',
+      'spirit.military': '../art/spirits/aster.png',
+      'ui.readyGlow': '../art/ui/ready_glow.png',
+      'ui.tipPanel': '../art/ui/tip_panel.png',
+      'ui.adventurePanel': '../art/ui/adventure_panel.png',
+      'ui.adventureMap': '../art/ui/adventure_map_100_clean.png',
+      'icon.back': '../art/ui/icons/back.png',
+      'icon.settings': '../art/ui/icons/settings.png',
+      'icon.achievements': '../art/ui/icons/achievements.png',
+      'icon.ranking': '../art/ui/icons/ranking.png',
+      'icon.adventure': '../art/ui/icons/adventure.png',
+      'icon.classic': '../art/ui/icons/classic.png',
+      'icon.pause': '../art/ui/icons/pause.png',
+      'icon.play': '../art/ui/icons/play.png',
+      'icon.again': '../art/ui/icons/again.png',
+      'icon.crown': '../art/ui/icons/crown.png',
+      'scene.mainKingdom': '../art/full_v5_10/scenes/main_kingdom.png',
+      'scene.adventureMapP2': '../art/full_v5_10/scenes/adventure_map.png',
+      'scene.restNight': '../art/full_v5_10/scenes/rest_night.png',
+      'ui.dialogBubbleP2': '../art/full_v5_10/ui/dialog_bubble.png',
+      'ui.thankLetterPanel': '../art/full_v5_10/ui/thank_letter_panel.png',
+    };
+    const SPIRIT_EXPRESSIONS = ['happy', 'calm', 'surprised', 'proud', 'sleepy', 'encouraging', 'thankful'];
+    for (const line of LINE_ORDER) {
+      ASSET_DEFS[`building.${line}`] = `../art/full_v5_10/buildings/${line}_lv1.png`;
+      ASSET_DEFS[`piece.${line}.t1`] = `../art/pieces/${line}_t1.png`;
+      ASSET_DEFS[`spirit.${line}.locked`] = `../art/full_v5_10/spirit_candidates_v3/spirits/${line}_locked.png`;
+      for (let level = 1; level <= MAX_LEVEL; level++) {
+        ASSET_DEFS[`building.${line}.lv${level}`] = `../art/full_v5_10/buildings/${line}_lv${level}.png`;
+        ASSET_DEFS[`spirit.${line}.stage${level}`] = `../art/full_v5_10/spirit_candidates_v3/spirits/${line}_stage${level}.png`;
+      }
+      for (const expression of SPIRIT_EXPRESSIONS) {
+        ASSET_DEFS[`spirit.${line}.expression.${expression}`] = `../art/full_v5_10/spirit_candidates_v3/expressions/${line}_${expression}.png`;
+      }
+    }
+    const FALLBACK_ADVENTURE_LEVELS = [
+      { id: 1, lines: ['resource'], drop: 8000, target: 50, flags: ['tutorial'] },
+      { id: 2, lines: ['resource'], drop: 7600, target: 80, flags: ['tutorial'] },
+      { id: 3, lines: ['resource'], drop: 7200, target: 110, flags: ['clearTutorial'] },
+      { id: 4, lines: ['resource'], drop: 6800, target: 150, flags: [] },
+      { id: 5, lines: ['resource'], drop: 7600, target: 120, flags: ['release'] },
+      { id: 6, lines: ['resource','population'], drop: 7000, target: 180, flags: ['unlockPopulation'] },
+      { id: 7, lines: ['resource','population'], drop: 6600, target: 220, flags: [] },
+      { id: 8, lines: ['resource','population'], drop: 6200, target: 260, flags: [] },
+      { id: 9, lines: ['resource','population'], drop: 5600, target: 320, flags: ['peak'] },
+      { id: 10, lines: ['resource','population'], drop: 7000, target: 240, flags: ['release'] },
+      { id: 11, lines: ['resource','population'], drop: 6200, target: 360, flags: [] },
+      { id: 12, lines: ['resource','population'], drop: 5900, target: 430, flags: [] },
+      { id: 13, lines: ['resource','population'], drop: 5600, target: 520, flags: ['t3Goal'] },
+      { id: 14, lines: ['resource','population'], drop: 5000, target: 650, flags: ['peak'] },
+      { id: 15, lines: ['resource','population'], drop: 6400, target: 480, flags: ['release'] },
+      { id: 16, lines: ['resource','population'], drop: 5600, target: 720, flags: [] },
+      { id: 17, lines: ['resource','population'], drop: 5200, target: 850, flags: [] },
+      { id: 18, lines: ['resource','population'], drop: 4800, target: 980, flags: [] },
+      { id: 19, lines: ['resource','population'], drop: 4300, target: 1150, flags: ['peak'] },
+      { id: 20, lines: ['resource','population'], drop: 5800, target: 850, flags: ['release'] },
+    ];
+    const ADVENTURE_LEVELS = Array.isArray(window.MergefolkAdventureLevels) && window.MergefolkAdventureLevels.length >= 100
+      ? window.MergefolkAdventureLevels
+      : FALLBACK_ADVENTURE_LEVELS;
+    const BUILDING_NAMES = { resource: 'Harvest Watermill', population: 'Life Treehouse', tech: 'Wisdom Lighthouse', military: 'Guardian Star Fort' };
+    const BUILDING_SKILLS = { resource: { name: 'Sweep', effect: 'Clear this lane bottom.' }, population: { name: 'Grow', effect: 'Upgrade one T1.' }, tech: { name: 'Guide', effect: 'Pick a safer lane.' }, military: { name: 'Guard', effect: 'Clear a risky top.' } };
+    const SPIRITS = {
+      resource: { defaultName: 'Chacha', speciesName: 'Harvest Hamster', role: 'Harvest', intro: 'Granary helper.', dialogues: ['A little stored, a little warmer.', 'Please watch the granary with me today.', 'Oh! Chacha grew a bit!'] },
+      population: { defaultName: 'Flora', speciesName: 'Bloom Spirit', role: 'Bloom', intro: 'Garden friend.', dialogues: ['It bloomed.', 'Flora wants to grow with everyone.', 'This place feels more like home.'] },
+      tech: { defaultName: 'Wittu', speciesName: 'Owl Sage', role: 'Guide', intro: 'Board watcher.', dialogues: ['Let me think... ah, I see it!', 'Wittu found a good spot.', 'Think slowly. No rush.'] },
+      military: { defaultName: 'Starling', speciesName: 'Baby Dragon Guard', role: 'Guard', intro: 'Cozy protector.', dialogues: ['Do not worry. I am here!', 'Starling will guard everyone.', 'Today is safe too.'] },
+    };
+    const DIALOG_POOLS = {
+      login: ['You are back. We were waiting for you.', 'Come visit the spirits today.', 'Welcome back to the tiny kingdom.'],
+      combo3: ['Wonderful. The spirits worked together!', 'That chain felt warm.', 'Everyone is getting in sync.'],
+      t5: ['A legendary guardian has arrived!', 'The whole kingdom lit up.', 'This friend feels wonderfully reliable.'],
+      stage_up: ['I feel a little stronger.', 'Something warm just grew.', 'Thank you. I can help more now.'],
+      building_upgrade: ['Our home feels cozier.', 'This place is growing beautifully.', 'The kingdom feels safer now.'],
+      item_reward: ['A small gift for you.', 'Please take this. It may help.', 'I saved this just for today.'],
+      revive: ['Welcome back. Breathe slowly.', 'We still have time.', 'I will stay beside you.'],
+      rest: ['You did well today. Good night.', 'The spirits fell asleep happily.', 'Let us play together tomorrow too.'],
+    };
+    const SPIRIT_STAGE_THRESHOLDS = [0, 1, 10, 30, 60, 100];
+    const SPIRIT_STAGE_NAMES = ['Not Met', 'First Hello', 'Sprout', 'Young', 'Mature', 'Legend'];
+    const SPIRIT_QUOTES = { resource: [['This spirit is still sleeping...'], ['Hello! I am Chacha.', 'It is so warm here.', 'May I stay?'], ['The sunlight is lovely today.', 'Shall we gather together?', 'I will remember it for you.'], ['A little stored, a little warmer.', 'I grew a little more!', 'I am glad you are here.'], ['There is enough food for everyone.', 'Take it slowly. No rush.'], ['Thank you for walking with me.', 'Whenever you need me, I am here.']], population: [['This spirit is still sleeping...'], ['Wow... it is bright outside.', 'I am Flora!', 'Did the petals open?'], ['It bloomed, it bloomed!', 'Do you like this color?', 'I want to become prettier...'], ['Today feels pink.', 'Every flower has a story.'], ['The garden is getting prettier.', 'Being with you feels like spring.'], ['Every flower blooms for you.', 'Thank you for helping me bloom.']], tech: [['This spirit is still sleeping...'], ['Hmm... who are you?', 'I was thinking...', 'Oh! A new friend!'], ['How does this work?', 'Let me think...', 'Knowledge is power!'], ['Hmm... thinking.', 'Wait, I have an idea!'], ['Every step counts.', 'Be still and the answer will come.'], ['The stars are whispering.', 'It is an honor to walk with you.']], military: [['This spirit is still sleeping...'], ['I... I am not afraid!', 'Do not underestimate me!', 'I will get stronger!'], ['Leave it to me!', 'No one gets to bother you.'], ['I have your back!', 'Just stand behind me.'], ['Danger? I will block it.', 'This is my duty.'], ['I will guard this kingdom forever.', 'Nothing can hurt you here.']] };
+    const defaultSave = {
+      version: 59,
+      tutorialDone: false,
+      adventureLevel: 1,
+      adventureStars: {},
+      classicBest: 0,
+      kingdomPower: 0,
+      prestigeCount: 0,
+      unlockedLines: ['resource'],
+      unlockedItems: ['clear'],
+      itemCounts: { clear: 1, swap: 0, slow: 0, joker: 0 },
+      achievements: {},
+      daily: { date: '', completed: {} },
+      stats: {
+        totalScore: 0,
+        t5Count: 0,
+        bestChain: 0,
+        passedAdventure: 0,
+        buildingUpgrades: 0,
+      },
+      granted: {},
+      spiritsIntroduced: false,
+      spiritGrowth: {
+        lineMergeCount: { resource: 0, population: 0, tech: 0, military: 0 },
+        firstMeet: { resource: null, population: null, tech: null, military: null },
+        currentStage: { resource: 0, population: 0, tech: 0, military: 0 },
+        lastQuoteIndex: { resource: -1, population: -1, tech: -1, military: -1 },
+      },
+      muted: false,
+      musicMuted: false,
+      sfxMuted: false,
+      adState: {
+        date: '',
+        counts: { revive_rewarded: 0, item_rewarded: 0, level_interstitial: 0 },
+        lastShown: { revive_rewarded: 0, item_rewarded: 0, level_interstitial: 0 },
+        lastLevelAd: 0,
+        lastResult: null,
+        rewardLedger: {},
+        pendingRewards: {},
+        failedRewards: [],
+        adapterName: 'mock',
+        mockResult: 'success',
+      },
+    };
+
+    const el = {
+      screens: {
+        main: document.getElementById('mainMenu'),
+        adventureMap: document.getElementById('adventureMap'),
+        adventure: document.getElementById('adventureScreen'),
+        classic: document.getElementById('classicScreen'),
+      },
+      adventureCanvas: document.getElementById('adventureCanvas'),
+      classicCanvas: document.getElementById('classicCanvas'),
+      nextAdventureCanvas: document.getElementById('nextAdventureCanvas'),
+      nextClassicCanvas: document.getElementById('nextClassicCanvas'),
+      laterAdventureCanvas: document.getElementById('laterAdventureCanvas'),
+      laterClassicCanvas: document.getElementById('laterClassicCanvas'),
+      adventureGoalText: document.getElementById('adventureGoalText'),
+      adventurePath: document.getElementById('adventurePath'),
+      mapStartBtn: document.getElementById('mapStartBtn'),
+      adventureItems: document.getElementById('adventureItems'),
+      levelLabel: document.getElementById('levelLabel'),
+      levelProgress: document.getElementById('levelProgress'),
+      adventureScore: document.getElementById('adventureScore'),
+      classicScore: document.getElementById('classicScore'),
+      classicBestScore: document.getElementById('classicBestScore'),
+      spiritStrip: document.getElementById('spiritStrip'),
+      comboLabel: document.getElementById('comboLabel'),
+      kingdomLevel: document.getElementById('kingdomLevel'),
+      kingdomXp: document.getElementById('kingdomXp'),
+      kingdomPower: document.getElementById('kingdomPower'),
+      adventureMeta: document.getElementById('adventureMeta'),
+      classicMeta: document.getElementById('classicMeta'),
+      modalLayer: document.getElementById('modalLayer'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalText: document.getElementById('modalText'),
+      modalActions: document.getElementById('modalActions'),
+      modalCloseBtn: document.getElementById('modalCloseBtn'),
+      buildingTip: document.getElementById('buildingTip'),
+      dialogBubble: document.getElementById('dialogBubble'),
+      meditationOverlay: document.getElementById('meditationOverlay'),
+      meditationBtn: document.getElementById('meditationBtn'),
+      gameSettingsBtn: document.getElementById('gameSettingsBtn'),
+      debugPanel: document.getElementById('debugPanel'),
+      debugDrag: document.getElementById('debugDrag'),
+      debugStatus: document.getElementById('debugStatus'),
+      debugOutput: document.getElementById('debugOutput'),
+      dropSpeedControl: document.getElementById('dropSpeedControl'),
+      dropSpeedLabel: document.getElementById('dropSpeedLabel'),
+      mockAdControl: document.getElementById('mockAdControl'),
+      mockAdLabel: document.getElementById('mockAdLabel'),
+    };
+
+    let save = loadSave();
+    let ctx = null;
+    let activeCanvas = null;
+    let layout = { x: 0, y: 0, w: 360, h: 600, cell: 54 };
+    const state = {
+      screen: 'main',
+      mode: null,
+      board: createEmptyBoard(),
+      buildings: new Map(),
+      heldPiece: null,
+      nextPiece: null,
+      laterPiece: null,
+      score: 0,
+      combo: 0,
+      selectedCol: 2,
+      dropInterval: 8000,
+      lastDropAt: performance.now(),
+      slowUntil: 0,
+      activeItem: null,
+      paused: false,
+      meditating: false,
+      modalPausedGame: true,
+      gameOver: false,
+      busy: false,
+      particles: [],
+      floatTexts: [],
+      buildingTipTimer: null,
+      dialogTimer: null,
+      lastDialogByPool: {},
+      dialogCounts: {},
+      lastDialogAt: 0,
+      lastDialogSignature: '',
+      spiritRunMergeCount: { resource: 0, population: 0, tech: 0, military: 0 },
+      mergeCountThisRun: 0,
+      bestChainThisRun: 0,
+      buildingUpgradesThisRun: 0,
+      lastSpiritStageUp: null,
+      lastBoardTap: null,
+      activeTipKey: null,
+      levelConfig: null,
+      goalProgress: {},
+      unlockedLinesThisRun: ['resource'],
+      message: '',
+    };
+
+    const AssetManager = {
+      defs: {},
+      images: new Map(),
+      loaded: 0,
+      failed: 0,
+      total: 0,
+      ready: false,
+      load(defs) {
+        this.defs = { ...defs };
+        if (new URLSearchParams(location.search).has('assetMissing')) {
+          this.defs['test.missing'] = '../art/ui/missing_asset.png';
+        }
+        this.images.clear();
+        this.loaded = 0;
+        this.failed = 0;
+        this.ready = false;
+        const entries = Object.entries(this.defs);
+        this.total = entries.length;
+        if (!entries.length) {
+          this.ready = true;
+          return Promise.resolve(this.status());
+        }
+        return Promise.all(entries.map(([key, src]) => new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => {
+            this.images.set(key, img);
+            this.loaded++;
+            resolve({ key, ok: true });
+          };
+          img.onerror = () => {
+            this.failed++;
+            resolve({ key, ok: false });
+          };
+          img.src = src;
+        }))).then(() => {
+          this.ready = true;
+          applyLoadedAssetStyles();
+          renderItems();
+          updateHUD();
+          return this.status();
+        });
+      },
+      get(key) {
+        return this.images.get(key) || null;
+      },
+      status() {
+        return { total: this.total, loaded: this.loaded, failed: this.failed, ready: this.ready };
+      },
+    };
+
+    const AD_POLICY = {
+      revive_rewarded: { dailyLimit: 3, cooldownMs: 0 },
+      item_rewarded: { dailyLimit: 4, cooldownMs: 300000 },
+      level_interstitial: { dailyLimit: 8, cooldownMs: 240000, minLevel: 11 },
+    };
+    const AD_TEST_CONFIG = {
+      mode: 'test_only',
+      productionIdsAllowed: false,
+      androidAppId: 'ca-app-pub-3940256099942544~3347511713',
+      androidUnits: {
+        revive_rewarded: 'ca-app-pub-3940256099942544/5224354917',
+        item_rewarded: 'ca-app-pub-3940256099942544/5224354917',
+        level_interstitial: 'ca-app-pub-3940256099942544/1033173712',
+      },
+    };
+
+    function createAdTransactionId(slot) {
+      const entropy = Math.random().toString(36).slice(2, 8);
+      return `${slot}_${Date.now()}_${entropy}`;
+    }
+
+    const MockAdAdapter = {
+      name: 'mock',
+      request(slot, context = {}) {
+        const mode = save.adState?.mockResult || 'success';
+        const transactionId = context.transactionId || createAdTransactionId(slot);
+        if (mode === 'success') return { ok: true, rewarded: slot !== 'level_interstitial', reason: null, slot, adapter: 'mock', transactionId };
+        return { ok: false, rewarded: false, reason: mode, slot, adapter: 'mock', transactionId };
+      },
+    };
+
+    const CapacitorAdMobTestAdapter = {
+      name: 'capacitor_test',
+      config: AD_TEST_CONFIG,
+      async request(slot, context = {}) {
+        const transactionId = context.transactionId || createAdTransactionId(slot);
+        const bridge = window.CapacitorAdMobBridge;
+        if (!bridge || typeof bridge.requestAd !== 'function') {
+          return { ok: false, rewarded: false, reason: 'adapter_unavailable', slot, adapter: this.name, transactionId };
+        }
+        const unitId = AD_TEST_CONFIG.androidUnits[slot];
+        if (!unitId) return { ok: false, rewarded: false, reason: 'missing_test_unit', slot, adapter: this.name, transactionId };
+        const result = await bridge.requestAd({ slot, unitId, transactionId, context });
+        return { ...result, slot, adapter: this.name, transactionId: result?.transactionId || transactionId };
+      },
+    };
+
+    const AD_ADAPTERS = {
+      mock: MockAdAdapter,
+      capacitor_test: CapacitorAdMobTestAdapter,
+    };
+
+    function ensureAdState() {
+      if (!save.adState) save.adState = clone(defaultSave.adState);
+      const today = todayKey();
+      if (save.adState.date !== today) {
+        save.adState.date = today;
+        save.adState.counts = clone(defaultSave.adState.counts);
+        save.adState.lastShown = clone(defaultSave.adState.lastShown);
+        save.adState.lastLevelAd = 0;
+        save.adState.rewardLedger = {};
+      }
+      save.adState.counts = deepMerge(clone(defaultSave.adState.counts), save.adState.counts || {});
+      save.adState.lastShown = deepMerge(clone(defaultSave.adState.lastShown), save.adState.lastShown || {});
+      save.adState.rewardLedger = save.adState.rewardLedger || {};
+      save.adState.pendingRewards = save.adState.pendingRewards || {};
+      save.adState.failedRewards = Array.isArray(save.adState.failedRewards) ? save.adState.failedRewards.slice(-20) : [];
+      if (!AD_ADAPTERS[save.adState.adapterName]) save.adState.adapterName = 'mock';
+      if (!save.adState.mockResult) save.adState.mockResult = 'success';
+      return save.adState;
+    }
+
+    function isRewardSlot(slot) {
+      return slot === 'item_rewarded' || slot === 'revive_rewarded';
+    }
+
+    function markRewardPending(slot, transactionId, context = {}) {
+      if (!isRewardSlot(slot)) return;
+      const adState = ensureAdState();
+      adState.pendingRewards[transactionId] = {
+        slot,
+        itemKey: context.itemKey || null,
+        levelId: context.levelId || null,
+        status: 'requested',
+        requestedAt: Date.now(),
+      };
+    }
+
+    function markRewardResult(result, status) {
+      if (!result?.transactionId || !isRewardSlot(result.slot)) return;
+      const adState = ensureAdState();
+      const pending = adState.pendingRewards[result.transactionId] || { slot: result.slot, requestedAt: Date.now() };
+      pending.status = status;
+      pending.reason = result.reason || null;
+      pending.adapter = result.adapter || null;
+      pending.updatedAt = Date.now();
+      adState.pendingRewards[result.transactionId] = pending;
+      if (status === 'failed' || status === 'not_rewarded') {
+        adState.failedRewards.push({ transactionId: result.transactionId, slot: result.slot, reason: result.reason || status, at: Date.now() });
+        adState.failedRewards = adState.failedRewards.slice(-20);
+      }
+    }
+
+    const AdService = {
+      adapter: MockAdAdapter,
+      setAdapter(nameOrAdapter) {
+        const adapter = typeof nameOrAdapter === 'string' ? AD_ADAPTERS[nameOrAdapter] : nameOrAdapter;
+        if (!adapter || typeof adapter.request !== 'function') return false;
+        this.adapter = adapter;
+        ensureAdState().adapterName = adapter.name || 'custom';
+        writeSave();
+        return true;
+      },
+      setMockResult(value) {
+        const allowed = ['success', 'cancelled', 'no_fill', 'load_error'];
+        ensureAdState().mockResult = allowed.includes(value) ? value : 'success';
+        writeSave();
+      },
+      canRequest(slot, context = {}) {
+        const policy = AD_POLICY[slot];
+        if (!policy) return { ok: false, reason: 'unknown_slot' };
+        const adState = ensureAdState();
+        const now = performance.now();
+        if (slot === 'level_interstitial') {
+          const levelId = Number(context.levelId || 0);
+          if (levelId < policy.minLevel) return { ok: false, reason: 'too_early' };
+          if (adState.lastLevelAd === levelId || adState.lastLevelAd === levelId - 1) return { ok: false, reason: 'level_mutex' };
+        }
+        if ((adState.counts[slot] || 0) >= policy.dailyLimit) return { ok: false, reason: 'daily_limit' };
+        if (policy.cooldownMs && adState.lastShown[slot] && now - adState.lastShown[slot] < policy.cooldownMs) return { ok: false, reason: 'cooldown' };
+        return { ok: true, reason: null };
+      },
+      async request(slot, context = {}) {
+        const transactionId = context.transactionId || createAdTransactionId(slot);
+        const allowed = this.canRequest(slot, context);
+        if (!allowed.ok) {
+          const blocked = { ok: false, rewarded: false, reason: allowed.reason, slot, adapter: 'policy', transactionId };
+          ensureAdState().lastResult = blocked;
+          markRewardResult(blocked, 'failed');
+          writeSave();
+          return blocked;
+        }
+        markRewardPending(slot, transactionId, context);
+        const result = await this.adapter.request(slot, { ...context, transactionId });
+        const normalized = { ok: !!result.ok, rewarded: !!result.rewarded, reason: result.reason || null, slot, adapter: result.adapter || 'mock', transactionId: result.transactionId || transactionId };
+        if (isRewardSlot(slot)) markRewardResult(normalized, normalized.rewarded ? 'rewarded_callback' : 'not_rewarded');
+        if (normalized.ok) {
+          const adState = ensureAdState();
+          adState.counts[slot] = (adState.counts[slot] || 0) + 1;
+          adState.lastShown[slot] = performance.now();
+          if (slot === 'level_interstitial') adState.lastLevelAd = Number(context.levelId || 0);
+        }
+        ensureAdState().lastResult = normalized;
+        writeSave();
+        return normalized;
+      },
+      status() {
+        const adState = ensureAdState();
+        return {
+          adapterName: adState.adapterName || 'mock',
+          bridgeAvailable: !!(window.CapacitorAdMobBridge && typeof window.CapacitorAdMobBridge.isAvailable === 'function' && window.CapacitorAdMobBridge.isAvailable()),
+          testConfigMode: AD_TEST_CONFIG.mode,
+          productionIdsAllowed: AD_TEST_CONFIG.productionIdsAllowed,
+          mockResult: adState.mockResult,
+          counts: { ...adState.counts },
+          lastResult: adState.lastResult,
+          rewardLedgerSize: Object.keys(adState.rewardLedger || {}).length,
+          pendingRewardCount: Object.keys(adState.pendingRewards || {}).length,
+          failedRewardCount: (adState.failedRewards || []).length,
+          lastTransactionId: adState.lastResult?.transactionId || null,
+        };
+      },
+      getTestConfig() {
+        return clone(AD_TEST_CONFIG);
+      },
+    };
+
+    function clone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function deepMerge(base, incoming) {
+      for (const key of Object.keys(incoming || {})) {
+        if (incoming[key] && typeof incoming[key] === 'object' && !Array.isArray(incoming[key])) {
+          base[key] = deepMerge(base[key] || {}, incoming[key]);
+        } else {
+          base[key] = incoming[key];
+        }
+      }
+      return base;
+    }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return clone(defaultSave);
+        const parsed = JSON.parse(raw);
+        if (parsed.version !== defaultSave.version) return clone(defaultSave);
+        return deepMerge(clone(defaultSave), parsed);
+      } catch (error) {
+        return clone(defaultSave);
+      }
+    }
+
+    function writeSave() {
+      save.kingdomPower = calcKingdomPower();
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      } catch (error) {
+        console.warn('localStorage write failed', error);
+      }
+      renderMainMeta();
+    }
+
+    function createEmptyBoard() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    function cellKey(row, col) {
+      return `${row},${col}`;
+    }
+
+    function shuffle(list) {
+      const arr = list.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function getSpiritGrowth() {
+      if (!save.spiritGrowth) save.spiritGrowth = clone(defaultSave.spiritGrowth);
+      for (const line of LINE_ORDER) {
+        if (typeof save.spiritGrowth.lineMergeCount[line] !== 'number') save.spiritGrowth.lineMergeCount[line] = 0;
+        if (typeof save.spiritGrowth.currentStage[line] !== 'number') save.spiritGrowth.currentStage[line] = 0;
+        if (typeof save.spiritGrowth.lastQuoteIndex[line] !== 'number') save.spiritGrowth.lastQuoteIndex[line] = -1;
+        if (!(line in save.spiritGrowth.firstMeet)) save.spiritGrowth.firstMeet[line] = null;
+      }
+      return save.spiritGrowth;
+    }
+
+    function getSpiritStage(line) {
+      const count = getSpiritGrowth().lineMergeCount[line] || 0;
+      for (let i = SPIRIT_STAGE_THRESHOLDS.length - 1; i >= 1; i--) {
+        if (count >= SPIRIT_STAGE_THRESHOLDS[i]) return i;
+      }
+      return 0;
+    }
+
+    function getSpiritProgress(line) {
+      const stage = getSpiritStage(line);
+      if (stage >= SPIRIT_STAGE_NAMES.length - 1) return 1;
+      const count = getSpiritGrowth().lineMergeCount[line] || 0;
+      const min = SPIRIT_STAGE_THRESHOLDS[stage];
+      const max = SPIRIT_STAGE_THRESHOLDS[stage + 1];
+      return clamp((count - min) / Math.max(1, max - min), 0, 1);
+    }
+
+    function getSpiritNextTarget(line) {
+      const stage = getSpiritStage(line);
+      return SPIRIT_STAGE_THRESHOLDS[Math.min(stage + 1, SPIRIT_STAGE_THRESHOLDS.length - 1)];
+    }
+
+    function getDefaultDropInterval(mode, levelConfig) {
+      if (mode === 'adventure' && levelConfig) return Math.round(levelConfig.drop * DROP_SPEED_FACTOR);
+      return DEFAULT_CLASSIC_DROP;
+    }
+
+    function pickSpiritQuote(line, stage = getSpiritStage(line), mutate = true) {
+      const pool = SPIRIT_QUOTES[line]?.[stage] || SPIRIT_QUOTES[line]?.[0] || ['...'];
+      const growth = getSpiritGrowth();
+      const last = growth.lastQuoteIndex[line];
+      let index = 0;
+      if (pool.length > 1) {
+        do {
+          index = Math.floor(Math.random() * pool.length);
+        } while (index === last);
+      }
+      if (mutate) growth.lastQuoteIndex[line] = index;
+      return pool[index];
+    }
+
+    function markSpiritMet(line, reason) {
+      const growth = getSpiritGrowth();
+      if (!growth.firstMeet[line]) growth.firstMeet[line] = reason || (state.mode === 'adventure' && state.levelConfig ? `Level ${state.levelConfig.id}` : 'Classic Mode');
+    }
+
+    function darken(hex, amount) {
+      const raw = hex.replace('#', '');
+      const r = Math.max(0, parseInt(raw.slice(0, 2), 16) - amount);
+      const g = Math.max(0, parseInt(raw.slice(2, 4), 16) - amount);
+      const b = Math.max(0, parseInt(raw.slice(4, 6), 16) - amount);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function todayKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function calcKingdomPower() {
+      const s = save.stats;
+      return Math.round(
+        s.totalScore * 0.1 +
+        s.t5Count * 50 +
+        s.bestChain * 20 +
+        s.passedAdventure * 200 +
+        save.prestigeCount * 1000 +
+        s.buildingUpgrades * 30
+      );
+    }
+
+    function getKingdomLevel() {
+      return Math.max(1, Math.floor(save.kingdomPower / 1000) + 1);
+    }
+
+    function isLineUnlocked(line, score = 0) {
+      const rule = LINE_UNLOCKS[line];
+      return save.unlockedLines.includes(line) ||
+        save.adventureLevel >= rule.adventureLevel ||
+        score >= rule.classicScore;
+    }
+
+    function isItemUnlocked(key, score = 0) {
+      const rule = ITEM_UNLOCKS[key];
+      return save.unlockedItems.includes(key) ||
+        save.adventureLevel >= rule.adventureLevel ||
+        score >= rule.classicScore;
+    }
+
+    function updateUnlocks(score = state.score) {
+      for (const line of LINE_ORDER) {
+        if (isLineUnlocked(line, score) && !save.unlockedLines.includes(line)) {
+          save.unlockedLines.push(line);
+          markSpiritMet(line, save.adventureLevel >= LINE_UNLOCKS[line].adventureLevel ? `Level ${LINE_UNLOCKS[line].adventureLevel}` : 'Classic Mode');
+          showFloat(`Unlocked ${LINES[line].name}`, '#233044');
+          showBuildingUnlockModal(line);
+        }
+      }
+      for (const key of Object.keys(ITEM_UNLOCKS)) {
+        if (isItemUnlocked(key, score) && !save.unlockedItems.includes(key)) {
+          save.unlockedItems.push(key);
+          save.itemCounts[key] = (save.itemCounts[key] || 0) + ITEM_UNLOCKS[key].initialCount;
+          showUnlockModal(key);
+        }
+      }
+      for (const building of state.buildings.values()) {
+        building.unlocked = save.unlockedLines.includes(building.line) || state.unlockedLinesThisRun.includes(building.line);
+      }
+    }
+
+    function getAvailableLines() {
+      if (state.mode === 'adventure' && state.levelConfig) return state.levelConfig.lines.slice();
+      return LINE_ORDER.filter(line => isLineUnlocked(line, state.score));
+    }
+
+    function getTierWeights() {
+      const highProgress = (state.mode === 'adventure' && state.levelConfig?.id >= 8) ||
+        (state.mode === 'classic' && state.score >= 400);
+      const lateProgress = (state.mode === 'adventure' && state.levelConfig?.id >= 14) ||
+        (state.mode === 'classic' && state.score >= 1000);
+      if (lateProgress) return [
+        { level: 1, weight: 64 },
+        { level: 2, weight: 24 },
+        { level: 3, weight: 9 },
+        { level: 4, weight: 3 },
+      ];
+      if (highProgress) return [
+        { level: 1, weight: 68 },
+        { level: 2, weight: 24 },
+        { level: 3, weight: 7 },
+        { level: 4, weight: 1 },
+      ];
+      return [
+        { level: 1, weight: 72 },
+        { level: 2, weight: 24 },
+        { level: 3, weight: 4 },
+      ];
+    }
+
+    function pickWeightedLevel(weights) {
+      const total = weights.reduce((sum, item) => sum + item.weight, 0);
+      let roll = Math.random() * total;
+      for (const item of weights) {
+        roll -= item.weight;
+        if (roll < 0) return item.level;
+      }
+      return weights[weights.length - 1].level;
+    }
+
+    function randomPiece() {
+      const lines = getAvailableLines();
+      const line = lines[Math.floor(Math.random() * lines.length)] || 'resource';
+      const level = pickWeightedLevel(getTierWeights());
+      return { line, level, isJoker: false };
+    }
+
+    function makeGoalProgress(config) {
+      const progress = {};
+      for (const goal of getAdventureGoals(config)) {
+        if (goal.type !== 'score') progress[goal.type] = 0;
+      }
+      return progress;
+    }
+
+    function getAdventureGoals(config) {
+      if (!config) return [];
+      const goals = [{ type: 'score', target: config.target }];
+      if (config.flags.includes('t3Goal') || config.id >= 8) goals.push({ type: 'makeTier', tier: 3, target: 1 });
+      if (config.flags.includes('peak') || config.id % 5 === 0) goals.push({ type: 'combo', count: 3, target: 1 });
+      if (config.id >= 6) goals.push({ type: 'building', target: 1 });
+      return goals;
+    }
+
+    function getGoalValue(goal) {
+      if (goal.type === 'score') return state.score;
+      return state.goalProgress[goal.type] || 0;
+    }
+
+    function getGoalLabel(goal) {
+      if (goal.type === 'score') return `Wish ${Math.min(state.score, goal.target)}/${goal.target}`;
+      if (goal.type === 'makeTier') return `Grow T${goal.tier} ${Math.min(getGoalValue(goal), goal.target)}/${goal.target}`;
+      if (goal.type === 'combo') return `Chain ${goal.count}+ ${Math.min(getGoalValue(goal), goal.target)}/${goal.target}`;
+      if (goal.type === 'building') return `Home ${Math.min(getGoalValue(goal), goal.target)}/${goal.target}`;
+      return 'Wish';
+    }
+
+    function areAdventureGoalsComplete() {
+      return !!state.levelConfig && state.score >= state.levelConfig.target;
+    }
+
+    function bumpGoal(type, amount = 1) {
+      if (state.mode !== 'adventure' || !state.goalProgress) return;
+      state.goalProgress[type] = (state.goalProgress[type] || 0) + amount;
+    }
+
+    function generateBuildings(unlockedLines) {
+      const cols = shuffle([0, 1, 2, 3, 4, 5]).slice(0, 4);
+      const buildings = new Map();
+      LINE_ORDER.forEach((line, index) => {
+        const col = cols[index];
+        const key = cellKey(BUILDING_ROW, col);
+        buildings.set(key, {
+          key,
+          row: BUILDING_ROW,
+          col,
+          line,
+          name: BUILDING_NAMES[line],
+          unlocked: unlockedLines.includes(line) || save.unlockedLines.includes(line),
+          level: 1,
+          mergeCount: 0,
+          charge: 0,
+          chargeNeed: 4,
+          ready: false,
+        });
+      });
+      return buildings;
+    }
+
+    function isBlocked(row, col, buildings = state.buildings) {
+      return buildings.has(cellKey(row, col));
+    }
+
+    function canNormalMerge(a, b) {
+      return a && b &&
+        !a.isJoker && !b.isJoker &&
+        a.line === b.line &&
+        a.level === b.level &&
+        a.level <= MAX_LEVEL;
+    }
+
+    function findNormalMergeGroup(board, startRow, startCol) {
+      const start = board[startRow]?.[startCol];
+      if (!start || start.isJoker || start.level > MAX_LEVEL) return [];
+      const visited = new Set([cellKey(startRow, startCol)]);
+      const queue = [[startRow, startCol]];
+      const group = [];
+
+      while (queue.length) {
+        const [row, col] = queue.shift();
+        group.push([row, col]);
+        for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nr = row + dr;
+          const nc = col + dc;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+          const key = cellKey(nr, nc);
+          if (visited.has(key)) continue;
+          if (!canNormalMerge(start, board[nr][nc])) continue;
+          visited.add(key);
+          queue.push([nr, nc]);
+        }
+      }
+
+      return group.length >= 2 ? group : [];
+    }
+
+    function findJokerTarget(board, row, col) {
+      const joker = board[row]?.[col];
+      if (!joker?.isJoker) return null;
+      const dirs = [[1,0], [0,-1], [0,1], [-1,0]];
+      let best = null;
+      for (const [dr, dc] of dirs) {
+        const nr = row + dr;
+        const nc = col + dc;
+        const target = board[nr]?.[nc];
+        if (!target || target.isJoker) continue;
+        const resultLevel = Math.max(joker.level, target.level) + 1;
+        if (resultLevel > MAX_LEVEL) continue;
+        const candidate = { row: nr, col: nc, target, resultLevel };
+        if (!best || candidate.resultLevel > best.resultLevel) best = candidate;
+      }
+      return best;
+    }
+
+    function mergeAt(board, row, col) {
+      const piece = board[row]?.[col];
+      if (!piece) return null;
+
+      if (piece.isJoker) {
+        const hit = findJokerTarget(board, row, col);
+        if (!hit) return null;
+        board[hit.row][hit.col] = null;
+        board[row][col] = { line: hit.target.line, level: hit.resultLevel, isJoker: false };
+        return { type: 'joker', line: hit.target.line, level: hit.resultLevel, row, col, cells: [[row, col], [hit.row, hit.col]] };
+      }
+
+      const group = findNormalMergeGroup(board, row, col);
+      if (!group.length) return null;
+      if (piece.level === MAX_LEVEL) {
+        for (const [r, c] of group) board[r][c] = null;
+        board[row][col] = { line: piece.line, level: MAX_LEVEL, isJoker: false };
+        return { type: 'miracle', line: piece.line, level: MAX_LEVEL, row, col, cells: group };
+      }
+      const nextLevel = Math.min(piece.level + 1, MAX_LEVEL);
+      for (const [r, c] of group) board[r][c] = null;
+      board[row][col] = { line: piece.line, level: nextLevel, isJoker: false };
+      return { type: 'normal', line: piece.line, level: nextLevel, row, col, cells: group };
+    }
+
+    function applyGravity(board, buildings) {
+      let moved = false;
+      for (let col = 0; col < COLS; col++) {
+        let writeRow = ROWS - 1;
+        for (let row = ROWS - 1; row >= 0; row--) {
+          if (isBlocked(row, col, buildings)) {
+            writeRow = row - 1;
+            continue;
+          }
+          const piece = board[row][col];
+          if (!piece) continue;
+          while (writeRow >= 0 && isBlocked(writeRow, col, buildings)) writeRow--;
+          if (row !== writeRow) {
+            board[writeRow][col] = piece;
+            board[row][col] = null;
+            moved = true;
+          }
+          writeRow--;
+        }
+      }
+      return moved;
+    }
+
+    function findBestMergeCandidate(board) {
+      let best = null;
+      for (let row = ROWS - 1; row >= 0; row--) {
+        for (let col = 0; col < COLS; col++) {
+          const piece = board[row][col];
+          if (!piece) continue;
+          let possible = false;
+          if (piece.isJoker) possible = !!findJokerTarget(board, row, col);
+          else possible = findNormalMergeGroup(board, row, col).length > 0;
+          if (!possible) continue;
+          const rank = piece.level * 100 + row;
+          if (!best || rank > best.rank) best = { row, col, rank };
+        }
+      }
+      return best;
+    }
+
+    function resolveChains(board, buildings, startRow, startCol) {
+      const events = [];
+      let row = startRow;
+      let col = startCol;
+      for (let chain = 1; chain <= MAX_CHAIN; chain++) {
+        const event = mergeAt(board, row, col);
+        if (!event) break;
+        event.chain = chain;
+        events.push(event);
+        awardMerge(event);
+        if (event.type === 'miracle') triggerMiracleBurst(board, buildings, event);
+        applyGravity(board, buildings);
+        const next = findBestMergeCandidate(board);
+        if (!next) break;
+        row = next.row;
+        col = next.col;
+      }
+      state.combo = events.length;
+      if (events.length > 0) {
+        state.bestChainThisRun = Math.max(state.bestChainThisRun, events.length);
+        save.stats.bestChain = Math.max(save.stats.bestChain, events.length);
+      }
+      return events;
+    }
+
+    function finishTurnAfterChains(events) {
+      state.combo = events.length;
+      if (events.length) {
+        state.bestChainThisRun = Math.max(state.bestChainThisRun, events.length);
+        save.stats.bestChain = Math.max(save.stats.bestChain, events.length);
+        playSound(events.length >= 5 ? 'combo5' : events.length >= 3 ? 'combo3' : 'merge');
+      }
+      updateUnlocks(state.score);
+      checkModeProgress();
+      if (!hasAnyLanding()) endGame();
+      writeSave();
+      renderItems();
+      state.busy = false;
+    }
+
+    function resolveChainsAnimated(board, buildings, startRow, startCol, done) {
+      const events = [];
+      let row = startRow;
+      let col = startCol;
+      let chain = 1;
+
+      const complete = () => {
+        done?.(events);
+      };
+
+      const step = () => {
+        if (chain > MAX_CHAIN) {
+          complete();
+          return;
+        }
+        const event = mergeAt(board, row, col);
+        if (!event) {
+          complete();
+          return;
+        }
+        event.chain = chain;
+        events.push(event);
+        awardMerge(event);
+        if (event.type === 'miracle') triggerMiracleBurst(board, buildings, event);
+        spawnMergeFeedback(event);
+        playSound(chain >= 5 ? 'combo5' : chain >= 3 ? 'combo3' : 'merge');
+
+        setTimeout(() => {
+          applyGravity(board, buildings);
+          setTimeout(() => {
+            const next = findBestMergeCandidate(board);
+            if (!next) {
+              complete();
+              return;
+            }
+            row = next.row;
+            col = next.col;
+            chain++;
+            step();
+          }, GRAVITY_STEP_DELAY);
+        }, MERGE_STEP_DELAY);
+      };
+
+      step();
+    }
+
+    function awardMerge(event) {
+      onMergeComplete(event.line);
+      const building = findBuildingByLine(event.line);
+      const bonus = building && building.unlocked ? 1 + building.level * .1 + .1 : 1;
+      const chainBonus = 1 + event.chain * .1;
+      const points = Math.round(event.level * 10 * bonus * chainBonus);
+      event.points = points;
+      state.mergeCountThisRun++;
+      state.score += points;
+      save.stats.totalScore += points;
+      const centerCell = event.cells[0];
+      const center = centerCell ? cellCenter(centerCell[0], centerCell[1]) : { x: layout.w / 2, y: layout.h * .25 };
+      showFloat(`+${points}`, LINES[event.line]?.color || '#FFD700', { x: center.x, y: center.y, kind: 'score', life: .9 });
+      if (event.level >= 3) bumpGoal('makeTier');
+      if (event.chain >= 3) bumpGoal('combo');
+      if (event.level === 5) {
+        save.stats.t5Count++;
+        grantAchievement('first_t5', 'First T5', 200);
+        showSpiritDialog('t5', event.line);
+      }
+      if (event.level === 3) grantAchievement('first_t3', 'First T3', 50);
+      if (event.level === 4) grantAchievement('first_t4', 'First T4', 100);
+      if (event.chain >= 3) grantAchievement('combo3', 'Triple Chain', 100);
+      upgradeBuilding(event.line);
+    }
+
+    function onMergeComplete(line) {
+      if (!line || !LINES[line]) return;
+      const growth = getSpiritGrowth();
+      const previousStage = growth.currentStage[line] ?? getSpiritStage(line);
+      growth.lineMergeCount[line] = (growth.lineMergeCount[line] || 0) + 1;
+      state.spiritRunMergeCount[line] = (state.spiritRunMergeCount[line] || 0) + 1;
+      markSpiritMet(line);
+      const nextStage = getSpiritStage(line);
+      growth.currentStage[line] = nextStage;
+      if (nextStage > previousStage) {
+        state.lastSpiritStageUp = { line, stage: nextStage, at: performance.now() };
+        showFloat(`${SPIRITS[line].defaultName} ${SPIRIT_STAGE_NAMES[nextStage]}`, '#FFD700', { kind: 'skill', life: 1.25 });
+        showSpiritDialog('stage_up', line, { force: true, expression: 'happy' });
+      }
+    }
+
+    function triggerMiracleBurst(board, buildings, event) {
+      const row = event.row ?? event.cells[0]?.[0];
+      const col = event.col ?? event.cells[0]?.[1];
+      if (row === undefined || col === undefined) return 0;
+      const color = LINES[event.line]?.color || '#FFD700';
+      const cells = [[row, col], [row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]];
+      let affected = 0;
+      let cleared = 0;
+      for (const [r, c] of cells) {
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+        if (isBlocked(r, c, buildings)) continue;
+        affected++;
+        const center = cellCenter(r, c);
+        const wasOccupied = !!board[r][c];
+        if (wasOccupied) {
+          board[r][c] = null;
+          cleared++;
+        }
+        spawnParticles(center.x, center.y, color, wasOccupied ? 12 : 8);
+      }
+      if (affected > 0) {
+        const center = cellCenter(row, col);
+        spawnParticles(center.x, center.y, '#FFD700', 42);
+        showFloat('Miracle!', '#FFD700', {
+          x: center.x,
+          y: center.y - layout.cell * .4,
+          kind: 'combo',
+          life: 1.35,
+        });
+        playSound('combo5');
+      }
+      return affected;
+    }
+
+    function upgradeBuilding(line) {
+      const building = findBuildingByLine(line);
+      if (!building || !building.unlocked) return;
+      building.mergeCount++;
+      building.charge = (building.charge || 0) + 1;
+      if (building.charge >= (building.chargeNeed || 4)) {
+        building.charge = building.chargeNeed || 4;
+        building.ready = true;
+        showFloat('Help!', LINES[building.line]?.color || '#FFD700', { kind: 'skill', life: 1.1 });
+      }
+      if (building.mergeCount >= building.level * 5 && building.level < 5) {
+        building.level++;
+        save.stats.buildingUpgrades++;
+        state.buildingUpgradesThisRun++;
+        bumpGoal('building');
+        grantAchievement('building_upgrade', 'Home Upgrade', 80);
+        showFloat(`${building.name} Lv.${building.level}`, '#FFD700', { kind: 'skill', life: 1.35 });
+        showSpiritDialog('building_upgrade', line, { expression: 'proud' });
+        playSound('upgrade');
+      }
+    }
+
+    function triggerBuildingSkill(building) {
+      if (!building || !building.unlocked || !building.ready || state.busy) return false;
+      const center = cellCenter(building.row, building.col);
+      let didWork = false;
+      if (building.line === 'resource') didWork = clearBottomInColumn(building.col);
+      if (building.line === 'population') didWork = upgradeRandomTierOne();
+      if (building.line === 'tech') didWork = guideBestColumn();
+      if (building.line === 'military') didWork = cutHighestColumn();
+      building.charge = 0;
+      building.ready = false;
+      bumpGoal('building');
+      spawnParticles(center.x, center.y, LINES[building.line]?.color || '#FFD700', didWork ? 30 : 16);
+      showFloat('Help!', LINES[building.line]?.color || '#FFD700', { x: center.x, y: center.y - layout.cell * .5, kind: 'skill', life: 1.1 });
+      playSound('upgrade');
+      if (didWork) {
+        const next = findBestMergeCandidate(state.board);
+        if (next) {
+          state.busy = true;
+          resolveChainsAnimated(state.board, state.buildings, next.row, next.col, finishTurnAfterChains);
+        } else {
+          checkModeProgress();
+          writeSave();
+        }
+      }
+      return didWork;
+    }
+
+    function clearBottomInColumn(col) {
+      for (let row = ROWS - 2; row >= 0; row--) {
+        if (!state.board[row][col]) continue;
+        state.board[row][col] = null;
+        applyGravity(state.board, state.buildings);
+        return true;
+      }
+      return false;
+    }
+
+    function upgradeRandomTierOne() {
+      const cells = [];
+      for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+          const piece = state.board[row][col];
+          if (piece && !piece.isJoker && piece.level === 1) cells.push([row, col]);
+        }
+      }
+      if (!cells.length) return false;
+      const [row, col] = cells[Math.floor(Math.random() * cells.length)];
+      state.board[row][col].level = 2;
+      const center = cellCenter(row, col);
+      spawnParticles(center.x, center.y, '#4ECB71', 16);
+      return true;
+    }
+
+    function guideBestColumn() {
+      let best = null;
+      for (let col = 0; col < COLS; col++) {
+        const row = landingRowFor(col);
+        if (row < 0) continue;
+        const rank = row + (col === state.selectedCol ? .25 : 0);
+        if (!best || rank > best.rank) best = { col, rank };
+      }
+      if (!best) return false;
+      state.selectedCol = best.col;
+      return true;
+    }
+
+    function cutHighestColumn() {
+      let best = null;
+      for (let col = 0; col < COLS; col++) {
+        for (let row = 0; row < ROWS - 1; row++) {
+          if (!state.board[row][col]) continue;
+          if (!best || row < best.row) best = { row, col };
+          break;
+        }
+      }
+      if (!best) return false;
+      state.board[best.row][best.col] = null;
+      applyGravity(state.board, state.buildings);
+      return true;
+    }
+
+    function findBuildingByLine(line) {
+      for (const building of state.buildings.values()) {
+        if (building.line === line) return building;
+      }
+      return null;
+    }
+
+    function getBuildingAt(row, col) {
+      return state.buildings.get(cellKey(row, col)) || null;
+    }
+
+    function showBuildingTip(building) {
+      if (!building) return;
+      const line = LINES[building.line];
+      const currentBonus = building.unlocked ? 20 + (building.level - 1) * 10 : 0;
+      const skill = BUILDING_SKILLS[building.line] || { name: 'Helper Skill', effect: 'Trigger one building helper effect.' };
+      const chargeNeed = building.chargeNeed || 4;
+      const chargeText = building.ready ? '<b>FULL</b> Tap home to use.' : `Charge <b>${building.charge || 0}/${chargeNeed}</b>`;
+      const nextNeed = building.level < 5 ? `Upgrade: <b>${Math.max(0, building.level * 5 - building.mergeCount)}</b> merges` : '<b>MAX</b> level';
+      el.buildingTip.innerHTML = [
+        `<strong>${building.ready ? 'READY' : building.unlocked ? 'HOME' : 'LOCKED'} · ${building.name} Lv.${building.level}</strong>`,
+        building.unlocked ? `Bonus <b>+${currentBonus}%</b> ${line.name}` : `Unlock ${line.name} first`,
+        `<b>${skill.name}</b>: ${skill.effect}`,
+        chargeText,
+        nextNeed,
+      ].join('<br>');
+      el.buildingTip.classList.add('show');
+      state.activeTipKey = building.key;
+      clearTimeout(state.buildingTipTimer);
+      state.buildingTipTimer = setTimeout(() => { hideBuildingTip(); }, building.ready ? 4200 : 3200);
+    }
+
+    function hideBuildingTip() {
+      el.buildingTip.classList.remove('show');
+      state.activeTipKey = null;
+      clearTimeout(state.buildingTipTimer);
+      state.buildingTipTimer = null;
+    }
+
+    function showItemAdModal(key) {
+      const item = ITEM_UNLOCKS[key];
+      if (!item) return;
+      showModal(item.name, `${item.desc}\nStock: 0\nReward: +1`, [
+        { label: '+1', icon: `item.${key}`, ad: true, action: () => grantItemByAd(key) },
+      ]);
+    }
+
+    function applyRewardedItem(key, result) {
+      const item = ITEM_UNLOCKS[key];
+      if (!item) return { ok: false, applied: false, reason: 'unknown_item' };
+      if (!result || result.rewarded !== true) {
+        markRewardResult(result, 'not_rewarded');
+        return { ok: false, applied: false, reason: result?.reason || 'not_rewarded' };
+      }
+      const adState = ensureAdState();
+      const transactionId = result.transactionId || createAdTransactionId(`manual_${key}`);
+      const ledgerKey = `item_rewarded:${key}:${transactionId}`;
+      if (adState.rewardLedger[ledgerKey]) {
+        console.info('[AdReward] duplicate item reward ignored', { key, transactionId });
+        markRewardResult({ ...result, transactionId, slot: result.slot || 'item_rewarded' }, 'duplicate');
+        return { ok: true, applied: false, reason: 'duplicate', transactionId, count: save.itemCounts[key] || 0 };
+      }
+      const before = save.itemCounts[key] || 0;
+      if (!save.unlockedItems.includes(key)) save.unlockedItems.push(key);
+      save.itemCounts[key] = before + 1;
+      adState.rewardLedger[ledgerKey] = { key, slot: result.slot || 'item_rewarded', transactionId, adapter: result.adapter || null, at: Date.now(), before, after: save.itemCounts[key] };
+      markRewardResult({ ...result, transactionId, slot: result.slot || 'item_rewarded' }, 'applied');
+      writeSave();
+      renderItems();
+      if ((save.itemCounts[key] || 0) <= before) {
+        console.warn('[AdReward] rewarded callback did not increase inventory', { key, transactionId, before, after: save.itemCounts[key] || 0 });
+      } else {
+        console.info('[AdReward] item_rewarded applied', { key, transactionId, before, after: save.itemCounts[key] });
+      }
+      return { ok: true, applied: true, reason: null, transactionId, count: save.itemCounts[key] };
+    }
+
+    function getItemSpiritLine(key) {
+      return { clear: 'resource', swap: 'tech', slow: 'population', joker: 'military' }[key] || 'resource';
+    }
+
+    async function grantItemByAd(key) {
+      const item = ITEM_UNLOCKS[key];
+      const result = await AdService.request('item_rewarded', { itemKey: key, mode: state.mode });
+      if (!result.rewarded) {
+        showModal('No Ad', `Reason: ${result.reason || 'unknown'}`, [
+        { label: 'OK', icon: `item.${key}`, action: () => { state.paused = false; } },
+        ]);
+        return result;
+      }
+      const reward = applyRewardedItem(key, result);
+      showModal(item.name, `${item.desc}\nStock: ${save.itemCounts[key]}\nReward: received`, [
+        { label: 'OK', icon: `item.${key}`, action: () => { state.paused = false; showSpiritDialog('item_reward', getItemSpiritLine(key), { force: true, expression: 'thankful' }); } },
+      ]);
+      return { ...result, reward };
+    }
+
+    function isBuildingTipHit(building, point) {
+      const center = cellCenter(building.row, building.col);
+      const c = layout.cell;
+      const badgeX = center.x + c * .25;
+      const badgeY = center.y - c * .27;
+      const radius = Math.max(10, c * .17);
+      return Math.hypot(point.x - badgeX, point.y - badgeY) <= radius;
+    }
+
+    function grantAchievement(key, label, power) {
+      if (save.achievements[key]) return;
+      save.achievements[key] = { label, power, at: Date.now() };
+      save.kingdomPower += power;
+      showFloat(`Achievement ${label}`, '#233044');
+    }
+
+    function landingRowFor(col) {
+      for (let row = ROWS - 1; row >= 0; row--) {
+        if (isBlocked(row, col)) continue;
+        if (!state.board[row][col]) return row;
+      }
+      return -1;
+    }
+
+    function hasAnyLanding() {
+      for (let col = 0; col < COLS; col++) {
+        if (landingRowFor(col) >= 0) return true;
+      }
+      return false;
+    }
+
+    function placeHeld(col) {
+      if (state.meditating) setMeditation(false);
+      if (state.paused || state.gameOver || state.busy || state.screen === 'main') return;
+      initAudio();
+
+      if (state.activeItem === 'clear') {
+        state.activeItem = null;
+        renderItems();
+        return;
+      }
+
+      const row = landingRowFor(col);
+      if (row < 0) {
+        endGame();
+        return;
+      }
+      state.board[row][col] = state.heldPiece;
+      state.selectedCol = col;
+      state.heldPiece = state.nextPiece || randomPiece();
+      state.nextPiece = state.laterPiece || randomPiece();
+      state.laterPiece = randomPiece();
+      state.lastDropAt = performance.now();
+      playSound('drop');
+      spawnParticles(cellCenter(row, col).x, cellCenter(row, col).y, LINES[state.board[row][col].line]?.color || '#FFD700', 8);
+      state.busy = true;
+      resolveChainsAnimated(state.board, state.buildings, row, col, finishTurnAfterChains);
+    }
+
+    function clearCell(row, col) {
+      if (state.busy) return false;
+      if (!state.board[row]?.[col]) return false;
+      const center = cellCenter(row, col);
+      state.board[row][col] = null;
+      spawnParticles(center.x, center.y, '#9AA0A6', 20);
+      applyGravity(state.board, state.buildings);
+      const next = findBestMergeCandidate(state.board);
+      if (next) {
+        state.busy = true;
+        resolveChainsAnimated(state.board, state.buildings, next.row, next.col, finishTurnAfterChains);
+      } else {
+        checkModeProgress();
+        writeSave();
+      }
+      playSound('item');
+      return true;
+    }
+
+    function useItem(key) {
+      if (!isItemUnlocked(key, state.score) || (save.itemCounts[key] || 0) <= 0) {
+        showItemAdModal(key);
+        return;
+      }
+      initAudio();
+      if (key === 'clear') {
+        state.activeItem = state.activeItem === 'clear' ? null : 'clear';
+        renderItems();
+        return;
+      }
+      save.itemCounts[key]--;
+      state.activeItem = null;
+      if (key === 'swap') {
+        state.heldPiece = randomPiece();
+        showFloat('Swap', '#00BCD4');
+      }
+      if (key === 'slow') {
+        state.slowUntil = performance.now() + 5000;
+        showFloat('Slow 5s', '#3B8CFF');
+      }
+      if (key === 'joker') {
+        state.heldPiece = { line: null, level: state.heldPiece?.level || 1, isJoker: true };
+        showFloat('Joker active', '#FFD700');
+      }
+      playSound('item');
+      writeSave();
+      renderItems();
+    }
+
+    function checkModeProgress() {
+      if (state.mode === 'adventure' && state.levelConfig && areAdventureGoalsComplete() && !state.gameOver) {
+        passAdventureLevel();
+      }
+      if (state.mode === 'classic') {
+        save.classicBest = Math.max(save.classicBest, state.score);
+      }
+    }
+
+    function calcStars(score, target) {
+      if (!target || score < target) return 0;
+      if (score >= target * 1.5) return 3;
+      if (score >= target * 1.25) return 2;
+      return 1;
+    }
+
+    function passAdventureLevel() {
+      const id = state.levelConfig.id;
+      const stars = calcStars(state.score, state.levelConfig.target);
+      save.adventureStars[id] = Math.max(save.adventureStars[id] || 0, stars);
+      if (save.adventureLevel <= id) {
+        save.adventureLevel = Math.min(id + 1, ADVENTURE_LEVELS.length);
+        save.stats.passedAdventure = Math.max(save.stats.passedAdventure, id);
+      }
+      if (id === 10) grantAchievement('adventure10', 'Adventure Level 10', 300);
+      updateUnlocks(state.score);
+      writeSave();
+      AdService.request('level_interstitial', { levelId: id, flags: state.levelConfig.flags || [] });
+      const letters = {
+        resource: 'Thank you for filling the granary. My heart feels warm.',
+        population: 'Thank you for caring for the garden. The sprouts are quietly blooming.',
+        tech: 'Thank you for thinking with me. The kingdom lights are brighter.',
+        military: 'Thank you for keeping everyone safe. Tonight will be peaceful.',
+      };
+      const line = state.levelConfig.lines[state.levelConfig.lines.length - 1] || 'resource';
+      const letter = state.levelConfig.letter || letters[line] || 'Thank you for helping the spirits finish their wish. The kingdom is happy today.';
+      showModal('Wish Complete', `${starsText(stars)}\n${letter}`, [
+        { label: 'Next', icon: 'icon.play', action: () => startAdventure(save.adventureLevel) },
+        { label: 'Home', icon: 'icon.back', secondary: true, action: showMain },
+      ], { actionLayout: 'grid', variant: 'letter' });
+    }
+
+    function getRunMergeTotal() {
+      return LINE_ORDER.reduce((sum, line) => sum + (state.spiritRunMergeCount[line] || 0), 0);
+    }
+
+    function getRunFocusLine(fallback = 'resource') {
+      return LINE_ORDER.reduce((best, line) => {
+        const count = state.spiritRunMergeCount[line] || 0;
+        return count > (state.spiritRunMergeCount[best] || 0) ? line : best;
+      }, fallback);
+    }
+
+    function canUseDailyRevive() {
+      const date = todayKey();
+      if (save.daily.date !== date) save.daily = { date, completed: {} };
+      return !save.daily.completed.revive;
+    }
+
+    function reviveBoard() {
+      for (let row = 0; row < Math.min(2, ROWS); row++) {
+        for (let col = 0; col < COLS; col++) {
+          if (!isBlocked(row, col)) state.board[row][col] = null;
+        }
+      }
+      state.gameOver = false;
+      state.paused = false;
+      state.meditating = false;
+      state.lastDropAt = performance.now();
+      writeSave();
+      updateMeditationOverlay();
+      showSpiritDialog('revive', getRunFocusLine(), { force: true, expression: 'encouraging' });
+    }
+
+    function useDailyRevive() {
+      if (!canUseDailyRevive()) return;
+      save.daily.completed.revive = true;
+      reviveBoard();
+    }
+
+    async function useAdRevive() {
+      const result = await AdService.request('revive_rewarded', { mode: state.mode, levelId: state.levelConfig?.id || null });
+      if (result.rewarded) {
+        reviveBoard();
+        return result;
+      }
+      showModal('No Wake', `Reason: ${result.reason || 'unknown'}`, [
+        { label: 'OK', icon: 'icon.pause', action: () => { state.paused = true; } },
+      ]);
+      return result;
+    }
+
+    function endGame() {
+      if (state.gameOver) return;
+      state.gameOver = true;
+      state.paused = true;
+      state.meditating = false;
+      playSound('gameover');
+      if (state.mode === 'classic') save.classicBest = Math.max(save.classicBest, state.score);
+      writeSave();
+      const mergeTotal = getRunMergeTotal();
+      const reviveAvailable = canUseDailyRevive();
+      const restText = state.mode === 'classic'
+        ? `Day done.\n\nHappiness: ${state.score}\nChain: ${state.bestChainThisRun}\nMerges: ${mergeTotal}\nHomes: ${state.buildingUpgradesThisRun}`
+        : `Rest time.\n\nHappiness: ${state.score}\nChain: ${state.bestChainThisRun}\nMerges: ${mergeTotal}\nHomes: ${state.buildingUpgradesThisRun}`;
+      const actions = [
+        { label: 'Again', icon: 'icon.again', action: () => state.mode === 'classic' ? startClassic() : startAdventure(state.levelConfig?.id || save.adventureLevel) },
+        { label: 'Home', icon: 'icon.back', secondary: true, action: showMain },
+      ];
+      if (reviveAvailable) actions.unshift({ label: 'Wake', icon: 'icon.pause', action: useDailyRevive });
+      else if (AdService.canRequest('revive_rewarded', { mode: state.mode }).ok) actions.unshift({ label: 'Wish', icon: 'icon.adventure', ad: true, action: useAdRevive });
+      showModal('Rest', restText, actions, { actionLayout: 'grid', variant: 'rest' });
+    }
+
+    function startGame(mode, levelId) {
+      state.mode = mode;
+      state.screen = mode;
+      state.board = createEmptyBoard();
+      state.selectedCol = 2;
+      state.score = 0;
+      state.combo = 0;
+      state.paused = false;
+      state.meditating = false;
+      state.gameOver = false;
+      state.busy = false;
+      state.activeItem = null;
+      state.particles = [];
+      state.floatTexts = [];
+      state.dialogCounts = {};
+      state.lastDialogAt = 0;
+      state.lastDialogSignature = '';
+      state.spiritRunMergeCount = { resource: 0, population: 0, tech: 0, military: 0 };
+      state.mergeCountThisRun = 0;
+      state.bestChainThisRun = 0;
+      state.buildingUpgradesThisRun = 0;
+      state.lastSpiritStageUp = null;
+      state.lastBoardTap = null;
+      state.slowUntil = 0;
+      state.levelConfig = mode === 'adventure'
+        ? ADVENTURE_LEVELS[(levelId || save.adventureLevel) - 1] || ADVENTURE_LEVELS[0]
+        : null;
+      state.goalProgress = mode === 'adventure' ? makeGoalProgress(state.levelConfig) : {};
+      state.unlockedLinesThisRun = mode === 'adventure' ? state.levelConfig.lines.slice() : getAvailableLines();
+      state.dropInterval = getDefaultDropInterval(mode, state.levelConfig);
+      state.buildings = generateBuildings(state.unlockedLinesThisRun);
+      state.heldPiece = randomPiece();
+      state.nextPiece = randomPiece();
+      state.laterPiece = randomPiece();
+      state.lastDropAt = performance.now();
+      switchScreen(mode);
+      resizeActiveCanvas();
+      renderItems();
+      updateHUD();
+      dailyLogin();
+      showSpiritDialog('login');
+      if (!save.tutorialDone) {
+        save.tutorialDone = true;
+        writeSave();
+        showNewPlayerGuide();
+      }
+    }
+
+    function startAdventure(levelId) {
+      hideModal();
+      startGame('adventure', levelId);
+    }
+
+    function showAdventureMap() {
+      hideModal();
+      state.screen = 'adventureMap';
+      state.mode = null;
+      state.paused = true;
+      state.meditating = false;
+      switchScreen('adventureMap');
+      renderAdventureMap();
+    }
+
+    function startClassic() {
+      hideModal();
+      startGame('classic');
+    }
+
+    function showMain() {
+      hideModal();
+      state.screen = 'main';
+      state.mode = null;
+      state.paused = true;
+      state.meditating = false;
+      switchScreen('main');
+      renderMainMeta();
+      maybeShowSpiritIntro();
+    }
+
+    function switchScreen(name) {
+      for (const [key, node] of Object.entries(el.screens)) node.classList.toggle('active', key === name);
+      document.getElementById('phone').classList.toggle('playing', name === 'adventure' || name === 'classic');
+      document.body?.classList?.toggle('game-active', name === 'adventure' || name === 'classic');
+      activeCanvas = name === 'classic' ? el.classicCanvas : name === 'adventure' ? el.adventureCanvas : null;
+      ctx = activeCanvas ? activeCanvas.getContext('2d') : null;
+      updateMeditationOverlay();
+    }
+
+    function renderAdventureMap() {
+      const doneCount = clamp(save.adventureLevel - 1, 0, ADVENTURE_LEVELS.length);
+      const currentLevel = clamp(save.adventureLevel, 1, ADVENTURE_LEVELS.length);
+      el.adventurePath.innerHTML = '';
+      const cols = 10;
+      const total = Math.min(ADVENTURE_LEVELS.length, 100);
+      const points = [];
+      for (let level = 1; level <= total; level++) {
+        const pathIndex = level - 1;
+        const rowFromBottom = Math.floor(pathIndex / cols);
+        const colInRow = pathIndex % cols;
+        const snakeCol = rowFromBottom % 2 === 0 ? colInRow : cols - 1 - colInRow;
+        const x = 8 + snakeCol * (84 / (cols - 1));
+        const y = 94 - rowFromBottom * (84 / 9);
+        points.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+        const cell = document.createElement('div');
+        cell.className = 'mapCell';
+        cell.textContent = String(level);
+        cell.dataset.level = String(level);
+        cell.style.setProperty('--map-x', `${x.toFixed(2)}%`);
+        cell.style.setProperty('--map-y', `${y.toFixed(2)}%`);
+        if (level <= doneCount) cell.classList.add('done');
+        if (level === 1) cell.classList.add('start');
+        if (level === currentLevel) cell.classList.add('current');
+        if (level > currentLevel) cell.classList.add('locked');
+        el.adventurePath.appendChild(cell);
+      }
+      const route = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      route.setAttribute('class', 'mapRoute');
+      route.setAttribute('viewBox', '0 0 100 100');
+      route.setAttribute('preserveAspectRatio', 'none');
+      const routeShadow = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      routeShadow.setAttribute('points', points.join(' '));
+      const routeInner = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      routeInner.setAttribute('points', points.join(' '));
+      routeInner.setAttribute('class', 'mapRouteInner');
+      route.appendChild(routeShadow);
+      route.appendChild(routeInner);
+      el.adventurePath.prepend(route);
+      el.mapStartBtn.textContent = `Level ${currentLevel}`;
+      el.mapStartBtn.setAttribute('aria-label', `Start Level ${currentLevel}`);
+    }
+
+    function openSettingsMenu() {
+      const inGame = state.screen === 'adventure' || state.screen === 'classic';
+      const actions = [];
+      if (inGame) {
+        actions.push({ label: 'Again', icon: 'icon.again', secondary: true, action: () => state.mode === 'classic' ? startClassic() : startAdventure(state.levelConfig?.id || save.adventureLevel) });
+        actions.push({ label: 'Home', icon: 'icon.back', secondary: true, action: showMain });
+      }
+      actions.push({ label: isMusicMuted() ? 'Music Off' : 'Music On', icon: 'icon.adventure', secondary: true, action: toggleMusicMute });
+      actions.push({ label: isSfxMuted() ? 'SFX Off' : 'SFX On', icon: 'icon.classic', secondary: true, action: toggleSfxMute });
+      actions.push({ label: el.debugPanel.classList.contains('show') ? 'Debug Off' : 'Debug On', icon: 'icon.settings', secondary: true, action: () => { el.debugPanel.classList.toggle('show'); } });
+      showModal('Options', 'Tap an icon.', actions, { pause: false, actionLayout: 'grid' });
+    }
+
+    function setMeditation(active) {
+      state.meditating = !!active;
+      state.paused = !!active;
+      if (active) {
+        clearTimeout(state.dialogTimer);
+        el.dialogBubble.classList.remove('show');
+      }
+      if (!active) state.lastDropAt = performance.now();
+      updateMeditationOverlay();
+    }
+
+    function toggleMeditation() {
+      initAudio();
+      setMeditation(!state.meditating);
+    }
+
+    let meditationPointerHandledAt = 0;
+    function handleMeditationPointer(event) {
+      event.preventDefault();
+      meditationPointerHandledAt = performance.now();
+      toggleMeditation();
+    }
+
+    function handleMeditationClick(event) {
+      if (performance.now() - meditationPointerHandledAt < 450) return;
+      event.preventDefault();
+      toggleMeditation();
+    }
+
+    function updateMeditationOverlay() {
+      const inGame = state.screen === 'adventure' || state.screen === 'classic';
+      const active = !!(state.meditating && inGame && !state.gameOver);
+      el.meditationOverlay?.classList.toggle('show', active);
+      if (el.meditationBtn) {
+        el.meditationBtn.style.display = inGame ? 'grid' : 'none';
+        el.meditationBtn.classList.toggle('active', active);
+        el.meditationBtn.innerHTML = `<img src="${active ? ASSET_DEFS['icon.play'] : ASSET_DEFS['icon.pause']}" alt="">`;
+        el.meditationBtn.title = active ? 'Resume falling' : 'Meditation pause';
+        el.meditationBtn.setAttribute('aria-label', active ? 'Resume' : 'Meditate');
+      }
+      if (el.gameSettingsBtn) el.gameSettingsBtn.style.display = inGame ? 'grid' : 'none';
+    }
+
+    function applyLoadedAssetStyles() {
+      const root = document.documentElement;
+      if (!root || !root.style) return;
+      if (AssetManager.get('ui.tipPanel')) root.style.setProperty('--asset-tip-panel', `url("${ASSET_DEFS['ui.tipPanel']}")`);
+      if (AssetManager.get('ui.adventurePanel')) root.style.setProperty('--asset-adventure-panel', `url("${ASSET_DEFS['ui.adventurePanel']}")`);
+      if (AssetManager.get('ui.adventureMap')) root.style.setProperty('--asset-adventure-map', `url("${ASSET_DEFS['ui.adventureMap']}")`);
+      if (AssetManager.get('scene.mainKingdom')) root.style.setProperty('--asset-main-kingdom', `url("${ASSET_DEFS['scene.mainKingdom']}")`);
+      if (AssetManager.get('scene.adventureMapP2')) root.style.setProperty('--asset-adventure-scene', `url("${ASSET_DEFS['scene.adventureMapP2']}")`);
+      if (AssetManager.get('scene.restNight')) root.style.setProperty('--asset-rest-night', `url("${ASSET_DEFS['scene.restNight']}")`);
+      if (AssetManager.get('ui.dialogBubbleP2')) root.style.setProperty('--asset-dialog-bubble', `url("${ASSET_DEFS['ui.dialogBubbleP2']}")`);
+      if (AssetManager.get('ui.thankLetterPanel')) root.style.setProperty('--asset-thank-letter-panel', `url("${ASSET_DEFS['ui.thankLetterPanel']}")`);
+    }
+
+    function getSpiritAvatarSrc(line, stage, unlocked = true) {
+      const key = unlocked ? `spirit.${line}.stage${clamp(stage || 1, 1, MAX_LEVEL)}` : `spirit.${line}.locked`;
+      return ASSET_DEFS[key] || ASSET_DEFS[`spirit.${line}`] || ASSET_DEFS[`piece.${line}.t1`];
+    }
+
+    function renderMainMeta() {
+      save.kingdomPower = calcKingdomPower();
+      const level = getKingdomLevel();
+      el.kingdomLevel.innerHTML = `<span class="accent">Lv.${level}</span> Kingdom`;
+      el.kingdomPower.innerHTML = `<strong>${save.kingdomPower.toLocaleString()}</strong> Power`;
+      el.kingdomXp.style.width = `${save.kingdomPower % 1000 / 10}%`;
+      const stars = save.adventureStars[save.adventureLevel] || 0;
+      el.adventureMeta.innerHTML = `Lv ${save.adventureLevel}<br>${'*'.repeat(stars)}${'-'.repeat(3 - stars)}`;
+      el.classicMeta.innerHTML = `Best ${save.classicBest.toLocaleString()}<br>Local`;
+      renderSpiritStrip();
+    }
+
+    function renderSpiritStrip() {
+      if (!el.spiritStrip) return;
+      const growth = getSpiritGrowth();
+      el.spiritStrip.innerHTML = LINE_ORDER.map(line => {
+        const spirit = SPIRITS[line];
+        const unlocked = save.unlockedLines.includes(line);
+        const stage = unlocked ? getSpiritStage(line) : 0;
+        const count = growth.lineMergeCount[line] || 0;
+        const target = getSpiritNextTarget(line);
+        const progress = unlocked ? Math.round(getSpiritProgress(line) * 100) : 0;
+        const quote = unlocked ? pickSpiritQuote(line, stage, false) : 'Locked';
+        const evolved = state.lastSpiritStageUp?.line === line && performance.now() - state.lastSpiritStageUp.at < 1400;
+        const avatarSrc = getSpiritAvatarSrc(line, Math.max(1, stage), unlocked);
+        const stageText = unlocked ? (stage > 0 ? SPIRIT_STAGE_NAMES[stage] : 'Ready') : `Lv${LINE_UNLOCKS[line].adventureLevel}`;
+        const metaText = unlocked ? `${count}/${target}` : 'Locked';
+        growth.currentStage[line] = Math.max(growth.currentStage[line] || 0, stage);
+        return `<button class="spiritCard ${unlocked ? 'unlocked' : 'locked'} ${stage >= 5 ? 'legend' : ''} ${evolved ? 'evolved' : ''}" data-spirit-line="${line}">
+          <span class="spiritAvatar"><img src="${avatarSrc}" alt="${spirit.defaultName}"></span>
+          <strong>${spirit.defaultName}</strong>
+          <span class="stage"><span class="lineName" style="color:${LINES[line].color}">${LINES[line].name}</span> ${stageText}</span>
+          <span class="spiritProgress"><span style="width:${progress}%;background:${LINES[line].color}"></span></span>
+          <span class="progressMeta">${metaText}</span>
+          <span class="quote">${quote}</span>
+        </button>`;
+      }).join('');
+      el.spiritStrip.querySelectorAll?.('[data-spirit-line]').forEach(card => {
+        card.addEventListener('click', () => showSpiritDetail(card.dataset.spiritLine));
+      });
+    }
+
+    function showSpiritDetail(line) {
+      const spirit = SPIRITS[line];
+      const unlocked = save.unlockedLines.includes(line);
+      const growth = getSpiritGrowth();
+      const stage = unlocked ? getSpiritStage(line) : 0;
+      const count = growth.lineMergeCount[line] || 0;
+      const target = getSpiritNextTarget(line);
+      const quote = pickSpiritQuote(line, stage, true);
+      if (!unlocked) {
+        const rule = LINE_UNLOCKS[line];
+        showModal(`${spirit.defaultName} Locked`, `Unlock: Adventure Lv ${rule.adventureLevel} or Classic ${rule.classicScore} Power.\nFirst ${LINES[line].name} merge wakes growth.`);
+        return;
+      }
+      const building = findBuildingByLine(line);
+      const buildingLevel = building?.level || 1;
+      const avatarSrc = getSpiritAvatarSrc(line, Math.max(1, stage), true);
+      showModal(`${spirit.defaultName} · ${SPIRIT_STAGE_NAMES[stage]}`, `
+        <span class="spiritDetail">
+          <img src="${avatarSrc}" alt="${spirit.defaultName}">
+          <span class="spiritDetailText">
+            <span class="quoteLine">"${escapeHtml(quote)}"</span>
+            <span class="metaLine">${LINES[line].name}: ${count}/${target}</span>
+            <span class="metaLine">Run: ${state.spiritRunMergeCount[line] || 0} · Total: ${count}</span>
+            <span class="metaLine">Home: Lv.${buildingLevel} ${escapeHtml(BUILDING_NAMES[line])}</span>
+            <span class="metaLine">Met: ${escapeHtml(growth.firstMeet[line] || 'Just now')}</span>
+          </span>
+        </span>`, [
+        { label: 'OK', action: () => { renderMainMeta(); } },
+      ], { html: true });
+      writeSave();
+      renderMainMeta();
+    }
+
+    function renderItems() {
+      const keys = ['clear', 'swap', 'slow', 'joker'];
+      const renderButton = (button, key) => {
+        const unlocked = isItemUnlocked(key, state.score);
+        const count = save.itemCounts[key] || 0;
+        const itemAsset = AssetManager.get(`item.${key}`);
+        const iconHtml = itemAsset
+          ? `<img class="itemIcon assetIcon" src="${ASSET_DEFS[`item.${key}`]}" alt="${ITEM_UNLOCKS[key].name}">`
+          : `<span class="itemIcon">${ITEM_UNLOCKS[key].icon}</span>`;
+        button.innerHTML = `${iconHtml}<span class="itemBadge">${count > 0 ? count : '+'}</span>`;
+        button.title = `${ITEM_UNLOCKS[key].name}: ${ITEM_UNLOCKS[key].desc}`;
+        button.setAttribute('aria-label', `${ITEM_UNLOCKS[key].name}. ${ITEM_UNLOCKS[key].desc}. ${unlocked ? `Stock ${count}` : 'Locked'}`);
+        button.classList.toggle('locked', !unlocked);
+        button.classList.toggle('empty', unlocked && count <= 0);
+        button.classList.toggle('active', state.activeItem === key);
+        button.dataset.itemKey = key;
+      };
+      if (state.mode === 'adventure') {
+        el.adventureItems.innerHTML = '';
+        for (const key of keys) {
+          const button = document.createElement('button');
+          button.className = 'itemBtn';
+          button.addEventListener('click', () => useItem(key));
+          renderButton(button, key);
+          el.adventureItems.appendChild(button);
+        }
+      } else {
+        document.querySelectorAll('[data-classic-item]').forEach(button => {
+          const key = button.dataset.classicItem;
+          renderButton(button, key);
+        });
+      }
+    }
+
+    function updateHUD() {
+      if (state.mode === 'adventure' && state.levelConfig) {
+        el.levelLabel.textContent = `Lv ${state.levelConfig.id}`;
+        el.adventureScore.textContent = `Happy ${state.score.toLocaleString()}`;
+        const goals = getAdventureGoals(state.levelConfig);
+        const pct = goals.length
+          ? goals.reduce((sum, goal) => sum + clamp(getGoalValue(goal) / goal.target, 0, 1), 0) / goals.length * 100
+          : clamp(state.score / state.levelConfig.target, 0, 1) * 100;
+        el.levelProgress.style.width = `${pct}%`;
+        const line = state.levelConfig.lines[state.levelConfig.lines.length - 1] || 'resource';
+        el.levelProgress.style.background = LINES[line].color;
+        const activeGoal = goals.find(goal => getGoalValue(goal) < goal.target) || goals[goals.length - 1];
+        el.adventureGoalText.textContent = activeGoal ? getGoalLabel(activeGoal) : 'Done';
+        drawNextPiecePreview(el.nextAdventureCanvas, state.nextPiece, 78);
+        drawNextPiecePreview(el.laterAdventureCanvas, state.laterPiece, 50);
+      }
+      if (state.mode === 'classic') {
+        el.classicScore.textContent = state.score.toLocaleString();
+        el.classicBestScore.textContent = `Best ${save.classicBest.toLocaleString()}`;
+        el.comboLabel.textContent = 'Combo';
+        el.comboLabel.classList.remove('active');
+        drawNextPiecePreview(el.nextClassicCanvas, state.nextPiece, 78);
+        drawNextPiecePreview(el.laterClassicCanvas, state.laterPiece, 50);
+      }
+      if (el.debugPanel.classList.contains('show')) {
+        const assets = AssetManager.status();
+        const ads = AdService.status();
+        el.debugStatus.innerHTML = [
+          `Mode: ${state.mode || 'main'}`,
+          `Level: ${state.levelConfig?.id || '-'}`,
+          `Happiness: ${state.score}`,
+          `Drop: ${getActiveDropInterval()}ms`,
+          `Meditation: ${state.meditating ? 'on' : 'off'}`,
+          `Assets: ${assets.loaded}/${assets.total} loaded, ${assets.failed} failed`,
+          `Ads: ${ads.adapterName}/${ads.mockResult}, ${JSON.stringify(ads.counts)}`,
+          `Bridge: ${ads.bridgeAvailable ? 'available' : 'browser/mock'}`,
+          `Reward tx: pending ${ads.pendingRewardCount}, failed ${ads.failedRewardCount}, ledger ${ads.rewardLedgerSize}`,
+          `Last ad: ${ads.lastResult ? `${ads.lastResult.slot}/${ads.lastResult.reason || 'ok'}` : '-'}`,
+        ].join('<br>');
+        el.dropSpeedControl.value = String(state.dropInterval || DEFAULT_CLASSIC_DROP);
+        el.dropSpeedLabel.textContent = `${state.dropInterval || DEFAULT_CLASSIC_DROP} ms`;
+        el.mockAdControl.value = ads.mockResult;
+        el.mockAdLabel.textContent = ads.mockResult;
+      }
+    }
+
+    function resizeCanvas(canvas, cssWidth, cssHeight) {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(cssWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(cssHeight * dpr));
+      canvas.style.width = `${cssWidth}px`;
+      canvas.style.height = `${cssHeight}px`;
+      const context = canvas.getContext('2d');
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return context;
+    }
+
+    function resizeActiveCanvas() {
+      if (!activeCanvas || state.screen === 'main') return;
+      const wrap = activeCanvas.parentElement;
+      const box = wrap.getBoundingClientRect();
+      const maxW = Math.max(280, box.width);
+      const maxH = Math.max(420, box.height);
+      const cell = Math.floor(Math.min((maxW - 16) / COLS, (maxH - 18) / ROWS));
+      const w = cell * COLS;
+      const h = cell * ROWS;
+      layout = { x: 0, y: 0, w, h, cell };
+      ctx = resizeCanvas(activeCanvas, w, h);
+    }
+
+    function draw() {
+      if (!ctx || state.screen === 'main') return;
+      ctx.clearRect(0, 0, layout.w, layout.h);
+      drawBoardBackground();
+      drawBuildings();
+      drawPieces();
+      drawHeldPreview();
+      drawParticles();
+      drawFloatTexts();
+    }
+
+    function drawBoardBackground() {
+      const c = layout.cell;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.42)';
+      roundedRect(ctx, 0, 0, layout.w, layout.h, 8);
+      ctx.fill();
+      for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+          const x = col * c;
+          const y = row * c;
+          ctx.strokeStyle = 'rgba(35,48,68,.08)';
+          ctx.lineWidth = 1;
+          roundedRect(ctx, x + 3, y + 3, c - 6, c - 6, 7);
+          ctx.stroke();
+        }
+      }
+      if (state.activeItem === 'clear') {
+        ctx.fillStyle = 'rgba(255,215,0,.13)';
+        ctx.fillRect(0, 0, layout.w, layout.h);
+      }
+      ctx.restore();
+    }
+
+    function drawBuildings() {
+      for (const building of state.buildings.values()) {
+        const center = cellCenter(building.row, building.col);
+        drawBuilding(center.x, center.y, building);
+      }
+    }
+
+    function drawPieces() {
+      for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+          const piece = state.board[row][col];
+          if (!piece) continue;
+          const center = cellCenter(row, col);
+          drawPiece(center.x, center.y, piece);
+        }
+      }
+    }
+
+    function drawHeldPreview() {
+      if (!state.heldPiece || state.gameOver || state.paused) return;
+      const c = layout.cell;
+      const x = state.selectedCol * c + c / 2;
+      const interval = getActiveDropInterval();
+      const progress = clamp((performance.now() - state.lastDropAt) / interval, 0, 1);
+      const landingRow = landingRowFor(state.selectedCol);
+      const startY = c / 2;
+      const endY = landingRow >= 0 ? landingRow * c + c / 2 : startY;
+      const eased = progress * progress * (3 - 2 * progress);
+      const y = startY + (endY - startY) * eased;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(35, 48, 68, .42)';
+      ctx.lineWidth = Math.max(2, c * .035);
+      ctx.setLineDash([4, 7]);
+      ctx.beginPath();
+      ctx.moveTo(x, startY + c * .35);
+      ctx.lineTo(x, endY - c * .35);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (landingRow >= 0) {
+        ctx.fillStyle = 'rgba(255, 215, 0, .18)';
+        ctx.strokeStyle = 'rgba(255, 215, 0, .95)';
+        ctx.lineWidth = Math.max(2, c * .04);
+        circlePath(ctx, x, endY, Math.max(10, c * .22));
+        ctx.fill();
+        ctx.stroke();
+      }
+      drawPiece(x, y, state.heldPiece);
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      roundedRect(ctx, state.selectedCol * c + 10, 10, c - 20, 5, 999);
+      ctx.fill();
+      ctx.fillStyle = '#FFD700';
+      roundedRect(ctx, state.selectedCol * c + 10, 10, (c - 20) * progress, 5, 999);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPiece(x, y, piece) {
+      const lvl = LEVELS[piece.level - 1] || LEVELS[0];
+      const scale = layout.cell / 64;
+      const size = lvl.size * scale;
+      ctx.save();
+      if (piece.isJoker) {
+        const gradient = ctx.createLinearGradient(x - size, y - size, x + size, y + size);
+        gradient.addColorStop(0, '#FF8C42');
+        gradient.addColorStop(.33, '#4ECB71');
+        gradient.addColorStop(.66, '#3B8CFF');
+        gradient.addColorStop(1, '#FF5E8C');
+        ctx.fillStyle = gradient;
+        ctx.strokeStyle = '#FFD700';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 10;
+        circlePath(ctx, x, y, size / 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      const line = LINES[piece.line];
+      const pieceAsset = piece.level === 1 ? AssetManager.get(`piece.${piece.line}.t1`) : null;
+      if (pieceAsset) {
+        const drawSize = size * 1.18;
+        ctx.shadowColor = line.color;
+        ctx.shadowBlur = 5;
+        ctx.drawImage(pieceAsset, x - drawSize / 2, y - drawSize / 2, drawSize, drawSize);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff';
+        ctx.font = `900 ${Math.max(11, size * .34)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(piece.level), x, y + 1);
+        ctx.restore();
+        return;
+      }
+      const pulse = piece.level >= 3 ? Math.sin(performance.now() / 260) * 2 : 0;
+      ctx.fillStyle = line.color;
+      ctx.strokeStyle = piece.level === 5 ? '#FFD700' : darken(line.color, 42);
+      ctx.lineWidth = Math.max(1, lvl.borderWidth * scale);
+      if (piece.level >= 2) {
+        ctx.shadowColor = line.color;
+        ctx.shadowBlur = 5 + piece.level * 1.5;
+      }
+      drawShapePath(ctx, line.shape, x, y, size + pulse);
+      ctx.fill();
+      if (piece.level === 3) ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (piece.level >= 4) {
+        ctx.globalAlpha = .35;
+        ctx.lineWidth = 2;
+        drawShapePath(ctx, line.shape, x, y, size + 9 + pulse);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      if (piece.level === 5) drawStarAura(x, y, size + 14);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = '#fff';
+      ctx.font = `900 ${Math.max(12, size * .38)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(piece.level), x, y + 1);
+      ctx.restore();
+    }
+
+    function drawNextPiecePreview(canvas, piece, size = 78) {
+      if (!canvas || !piece) return;
+      const oldCtx = ctx;
+      const oldLayout = layout;
+      const previewCtx = resizeCanvas(canvas, size, size);
+      ctx = previewCtx;
+      layout = { x: 0, y: 0, w: size, h: size, cell: size };
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.shadowColor = 'rgba(35,48,68,.32)';
+      ctx.shadowBlur = size >= 70 ? 9 : 6;
+      ctx.shadowOffsetY = size >= 70 ? 7 : 4;
+      drawPiece(size / 2, size * .44, piece);
+      ctx.restore();
+      ctx = oldCtx;
+      layout = oldLayout;
+    }
+
+    function drawBuilding(x, y, building) {
+      const c = layout.cell;
+      const line = LINES[building.line];
+      const alpha = building.unlocked ? 1 : .35;
+      const color = building.unlocked ? line.color : '#9AA0A6';
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (building.ready) {
+        const glow = AssetManager.get('ui.readyGlow');
+        const pulse = (Math.sin(performance.now() / 170) + 1) / 2;
+        if (glow) {
+          const glowSize = c * (1.62 + pulse * .18);
+          ctx.globalAlpha = Math.min(1, alpha * (.72 + pulse * .22));
+          ctx.drawImage(glow, x - glowSize / 2, y - glowSize / 2, glowSize, glowSize);
+          ctx.globalAlpha = alpha;
+        } else {
+          ctx.strokeStyle = '#FFD700';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = '#FFD700';
+          ctx.shadowBlur = 18;
+          circlePath(ctx, x, y, c * (.48 + pulse * .08));
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = `rgba(255, 215, 0, ${.62 + pulse * .28})`;
+        ctx.lineWidth = 3 + pulse * 2;
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 14 + pulse * 10;
+        circlePath(ctx, x, y, c * (.56 + pulse * .05));
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = `rgba(255, 244, 160, ${.54 + pulse * .3})`;
+        for (let i = 0; i < 8; i++) {
+          const angle = (Math.PI * 2 / 8) * i + performance.now() / 900;
+          const r1 = c * (.61 + pulse * .02);
+          const r2 = c * (.76 + pulse * .05);
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(angle) * r1, y + Math.sin(angle) * r1);
+          ctx.lineTo(x + Math.cos(angle) * r2, y + Math.sin(angle) * r2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      const buildingSize = c * (building.line === 'military' ? .92 : .84);
+      const buildingAsset = AssetManager.get(`building.${building.line}.lv${building.level}`) || AssetManager.get(`building.${building.line}`);
+      if (buildingAsset) {
+        const drawSize = buildingSize * (1.2 + Math.min(4, building.level - 1) * .05);
+        ctx.drawImage(buildingAsset, x - drawSize / 2, y - drawSize / 2, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = color;
+        ctx.strokeStyle = building.unlocked ? '#fff' : '#7d8590';
+        ctx.lineWidth = 2;
+        drawShapePath(ctx, line.shape, x, y, buildingSize);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.font = `900 ${Math.max(13, c * .22)}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const icon = { resource: '⚙', population: '✿', tech: '◆', military: '⚑' }[building.line];
+      ctx.fillText(icon, x, y - 3);
+      const label = `LV${building.level}`;
+      const labelW = Math.max(c * .5, 34);
+      const labelH = Math.max(c * .24, 16);
+      ctx.fillStyle = building.ready ? '#FFD700' : 'rgba(15,23,42,.92)';
+      roundedRect(ctx, x - labelW / 2, y + c * .11, labelW, labelH, 999);
+      ctx.fill();
+      ctx.fillStyle = building.ready ? '#172033' : '#fff';
+      ctx.font = `900 ${Math.max(11, c * .17)}px system-ui`;
+      ctx.fillText(label, x, y + c * .11 + labelH / 2 + .5);
+      if (building.ready) {
+        const pulse = (Math.sin(performance.now() / 170) + 1) / 2;
+        const readyW = Math.max(c * .76, 48);
+        const readyH = Math.max(c * .26, 18);
+        ctx.save();
+        ctx.shadowColor = 'rgba(255, 215, 0, .56)';
+        ctx.shadowBlur = 10 + pulse * 8;
+        ctx.fillStyle = '#FFD700';
+        roundedRect(ctx, x - readyW / 2, y - c * .56, readyW, readyH, 999);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#172033';
+        ctx.font = `1000 ${Math.max(10, c * .15)}px system-ui`;
+        ctx.fillText('READY!', x, y - c * .56 + readyH / 2 + .5);
+        ctx.restore();
+      }
+      const badgeX = x + c * .25;
+      const badgeY = y - c * .27;
+      const badgeR = Math.max(10, c * .17);
+      ctx.globalAlpha = 1;
+      ctx.shadowColor = 'rgba(35,48,68,.28)';
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = '#FFD700';
+      circlePath(ctx, badgeX, badgeY, badgeR);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#233044';
+      ctx.font = `900 ${Math.max(13, c * .22)}px system-ui`;
+      ctx.fillText('?', badgeX, badgeY + 1);
+      ctx.restore();
+    }
+
+    function drawStarAura(x, y, size) {
+      const rot = performance.now() / 800;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.strokeStyle = '#FFD700';
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = .8;
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI * 2 / 12;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * size * .42, Math.sin(a) * size * .42);
+        ctx.lineTo(Math.cos(a) * size * .68, Math.sin(a) * size * .68);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawShapePath(context, shape, x, y, size) {
+      if (shape === 'circle') return circlePath(context, x, y, size / 2);
+      if (shape === 'diamond') {
+        context.beginPath();
+        context.moveTo(x, y - size / 2);
+        context.lineTo(x + size / 2, y);
+        context.lineTo(x, y + size / 2);
+        context.lineTo(x - size / 2, y);
+        context.closePath();
+        return;
+      }
+      const sides = shape === 'triangle' ? 3 : 5;
+      const start = shape === 'triangle' ? -Math.PI / 2 : -Math.PI / 2;
+      polygonPath(context, x, y, size / 2, sides, start);
+    }
+
+    function circlePath(context, x, y, radius) {
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.closePath();
+    }
+
+    function polygonPath(context, x, y, radius, sides, start) {
+      context.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = start + i * Math.PI * 2 / sides;
+        const px = x + Math.cos(a) * radius;
+        const py = y + Math.sin(a) * radius;
+        if (i === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      }
+      context.closePath();
+    }
+
+    function roundedRect(context, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.arcTo(x + w, y, x + w, y + h, radius);
+      context.arcTo(x + w, y + h, x, y + h, radius);
+      context.arcTo(x, y + h, x, y, radius);
+      context.arcTo(x, y, x + w, y, radius);
+      context.closePath();
+    }
+
+    function cellCenter(row, col) {
+      return {
+        x: col * layout.cell + layout.cell / 2,
+        y: row * layout.cell + layout.cell / 2,
+      };
+    }
+
+    function cellFromPoint(clientX, clientY) {
+      const rect = activeCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const col = clamp(Math.floor(x / layout.cell), 0, COLS - 1);
+      const row = clamp(Math.floor(y / layout.cell), 0, ROWS - 1);
+      return { row, col, x, y };
+    }
+
+    function spawnParticles(x, y, color, count = 16) {
+      while (state.particles.length > 180) state.particles.shift();
+      for (let i = 0; i < count; i++) {
+        state.particles.push({
+          x, y,
+          vx: (Math.random() - .5) * 140,
+          vy: (Math.random() - .6) * 160,
+          life: .45 + Math.random() * .45,
+          maxLife: .9,
+          color,
+          size: 2 + Math.random() * 4,
+        });
+      }
+    }
+
+    function spawnMergeFeedback(event) {
+      const [row, col] = event.cells[0];
+      const center = cellCenter(row, col);
+      const color = LINES[event.line]?.color || '#FFD700';
+      spawnParticles(center.x, center.y, color, Math.min(36, 12 + event.chain * 6));
+      if (event.chain >= 2) {
+        showFloat(event.chain >= 5 ? 'Unbelievable!' : `Combo ${event.chain}`, color, {
+          x: layout.w / 2,
+          y: layout.h * .28,
+          kind: 'combo',
+          life: 1.2,
+        });
+        if (event.chain >= 3) showSpiritDialog('combo3', event.line);
+      } else {
+        showFloat(`T${event.level}`, color, { x: center.x, y: center.y - layout.cell * .45, kind: 'tier', life: .85 });
+      }
+      if (navigator.vibrate && event.chain >= 3) navigator.vibrate(event.chain >= 5 ? 30 : 15);
+    }
+
+    function showFloat(text, color, options = {}) {
+      state.floatTexts.push({
+        text, color,
+        x: options.x ?? layout.w / 2,
+        y: options.y ?? layout.h * .18,
+        kind: options.kind || 'normal',
+        life: options.life || 1.2,
+        maxLife: options.life || 1.2,
+      });
+    }
+
+    function drawParticles() {
+      for (const p of state.particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawFloatTexts() {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const f of state.floatTexts) {
+        const progress = 1 - Math.max(0, f.life / f.maxLife);
+        ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+        ctx.fillStyle = f.color;
+        const isCombo = f.kind === 'combo';
+        const isScore = f.kind === 'score';
+        const isSkill = f.kind === 'skill';
+        const jump = Math.sin(progress * Math.PI) * (isCombo ? 14 : 8);
+        const rise = progress * (isScore ? 42 : 26);
+        const scale = isCombo ? 1 + Math.sin(progress * Math.PI) * .18 : isSkill ? 1.08 : 1;
+        ctx.save();
+        ctx.translate(f.x, f.y - rise - jump);
+        ctx.scale(scale, scale);
+        ctx.font = `900 ${isCombo ? 34 : isScore ? 20 : isSkill ? 24 : 18}px system-ui`;
+        ctx.lineWidth = isCombo ? 6 : 4;
+        ctx.strokeStyle = 'rgba(255,255,255,.92)';
+        if (ctx.strokeText) ctx.strokeText(f.text, 0, 0);
+        ctx.fillText(f.text, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function updateParticles(dt) {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+        state.floatTexts[i].life -= dt;
+        if (state.floatTexts[i].life <= 0) state.floatTexts.splice(i, 1);
+      }
+    }
+
+    function getActiveDropInterval() {
+      const base = state.dropInterval || DEFAULT_CLASSIC_DROP;
+      return performance.now() < state.slowUntil ? base * 2 : base;
+    }
+
+    function tick(time) {
+      const dt = Math.min(.05, (tick.last ? time - tick.last : 16) / 1000);
+      tick.last = time;
+      if (state.screen !== 'main') {
+        updateMeditationOverlay();
+        updateParticles(dt);
+        if (!state.paused && !state.gameOver && !state.busy && time - state.lastDropAt >= getActiveDropInterval()) {
+          placeHeld(state.selectedCol);
+        }
+        updateHUD();
+        draw();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    let audioCtx = null;
+    let bgmTimer = null;
+
+    function isMusicMuted() {
+      return !!(save.musicMuted || save.muted);
+    }
+
+    function isSfxMuted() {
+      return !!(save.sfxMuted || save.muted);
+    }
+
+    function initAudio() {
+      if (audioCtx) {
+        startBgm();
+        return;
+      }
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        startBgm();
+      } catch (error) {
+        audioCtx = null;
+      }
+    }
+
+    function playTone(freq, duration = .38, delay = 0, volume = .026, wave = 'sine') {
+      if (!audioCtx || isMusicMuted()) return;
+      const start = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(.001, start);
+      gain.gain.linearRampToValueAtTime(volume, start + .04);
+      gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + duration + .02);
+    }
+
+    function playBgmPhrase() {
+      if (!audioCtx || isMusicMuted()) return;
+      const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
+      notes.forEach((freq, index) => playTone(freq, .58, index * .52, .018, 'sine'));
+      [130.81, 196.00, 174.61].forEach((freq, index) => playTone(freq, 1.2, index * 1.04, .012, 'triangle'));
+    }
+
+    function startBgm() {
+      if (!audioCtx || isMusicMuted() || bgmTimer) return;
+      playBgmPhrase();
+      bgmTimer = setInterval(playBgmPhrase, 3600);
+    }
+
+    function stopBgm() {
+      if (!bgmTimer) return;
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+
+    function toggleMusicMute() {
+      save.musicMuted = !isMusicMuted();
+      save.muted = false;
+      writeSave();
+      if (isMusicMuted()) stopBgm();
+      else {
+        initAudio();
+        startBgm();
+      }
+    }
+
+    function toggleSfxMute() {
+      save.sfxMuted = !isSfxMuted();
+      save.muted = false;
+      writeSave();
+    }
+
+    function playSound(type) {
+      if (!audioCtx || isSfxMuted()) return;
+      const map = {
+        drop: [180, .04, 'triangle'],
+        merge: [520, .08, 'sine'],
+        combo3: [660, .1, 'sine'],
+        combo5: [880, .14, 'triangle'],
+        t5: [1040, .2, 'sine'],
+        upgrade: [440, .16, 'square'],
+        gameover: [80, .24, 'sawtooth'],
+        item: [720, .08, 'sine'],
+      };
+      const [freq, duration, wave] = map[type] || map.merge;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatModalText(text) {
+      const lines = String(text || '').split('\n').map(line => line.trim()).filter(Boolean);
+      if (!lines.length) return '';
+      const renderLine = (line, index) => {
+        if (/^[★☆]{1,3}$/.test(line)) {
+          return `<span class="modalStars" aria-label="${escapeHtml(line)}">${line.split('').map((star, starIndex) => `<span class="modalStar ${star === '★' ? 'filled' : 'empty'}" style="--star-index:${starIndex}">★</span>`).join('')}</span>`;
+        }
+        return `<span class="modalLead">${escapeHtml(line)}</span>`;
+      };
+      const lead = renderLine(lines[0], 0);
+      const stats = lines.slice(1).map((line, index) => {
+        if (/^[★☆]{1,3}$/.test(line)) return renderLine(line, index + 1);
+        const match = line.match(/^([^:]+):\s*(.+)$/);
+        if (!match) return `<span class="modalLead">${escapeHtml(line)}</span>`;
+        return `<span class="modalStat"><span>${escapeHtml(match[1])}</span><b>${escapeHtml(match[2])}</b></span>`;
+      });
+      return lead + (stats.length ? `<span class="modalStats">${stats.join('')}</span>` : '');
+    }
+
+    function starsText(count) {
+      return Array.from({ length: 3 }, (_, index) => index < count ? '★' : '☆').join('');
+    }
+
+    function showModal(title, text, actions, options = {}) {
+      const shouldPause = options.pause !== false;
+      state.modalPausedGame = shouldPause;
+      if (shouldPause) state.paused = true;
+      hideBuildingTip();
+      clearTimeout(state.dialogTimer);
+      el.dialogBubble.classList.remove('show');
+      const modalBox = el.modalLayer.querySelector?.('.modal');
+      modalBox?.classList.toggle('restModal', options.variant === 'rest');
+      modalBox?.classList.toggle('letterModal', options.variant === 'letter');
+      el.modalTitle.textContent = title;
+      el.modalText.innerHTML = options.html ? String(text || '') : formatModalText(text);
+      el.modalActions.innerHTML = '';
+      const actionList = Array.isArray(actions) ? actions : [];
+      el.modalActions.classList.toggle('iconGrid', options.actionLayout === 'grid');
+      el.modalActions.classList.toggle('single', actionList.length === 1);
+      for (const item of actionList) {
+        const button = document.createElement('button');
+        const iconSrc = item.icon ? ASSET_DEFS[item.icon] : '';
+        const adMark = item.ad ? '<span class="modalAdMark" aria-hidden="true"></span>' : '';
+        button.innerHTML = iconSrc ? `<img src="${iconSrc}" alt=""> ${adMark}<span>${escapeHtml(item.label)}</span>` : `${adMark}<span>${escapeHtml(item.label)}</span>`;
+        button.className = `${item.secondary ? 'secondary' : ''} ${iconSrc ? 'iconOnly' : ''}`.trim();
+        button.setAttribute('aria-label', item.label);
+        button.addEventListener('click', () => {
+          hideModal();
+          item.action?.();
+        });
+        el.modalActions.appendChild(button);
+      }
+      el.modalLayer.classList.add('show');
+      el.modalCloseBtn.style.display = options.closeButton === false ? 'none' : 'grid';
+    }
+
+    function pickDialog(poolKey, line) {
+      const spirit = line ? SPIRITS[line] : null;
+      const pool = spirit && poolKey !== 'login' ? spirit.dialogues.concat(DIALOG_POOLS[poolKey] || []) : DIALOG_POOLS[poolKey] || [];
+      if (!pool.length) return '';
+      const last = state.lastDialogByPool[poolKey];
+      const candidates = pool.length > 1 ? pool.filter(text => text !== last) : pool;
+      const text = candidates[Math.floor(Math.random() * candidates.length)];
+      state.lastDialogByPool[poolKey] = text;
+      return text;
+    }
+
+    function getDialogExpression(poolKey) {
+      if (poolKey === 'stage_up') return 'happy';
+      if (poolKey === 'building_upgrade') return 'proud';
+      if (poolKey === 'item_reward') return 'thankful';
+      if (poolKey === 'revive') return 'encouraging';
+      if (poolKey === 't5') return 'proud';
+      if (poolKey === 'combo3') return 'encouraging';
+      if (poolKey === 'rest') return 'thankful';
+      if (poolKey === 'login') return 'happy';
+      return 'calm';
+    }
+
+    function getSpiritExpressionSrc(line, expression) {
+      const key = `spirit.${line}.expression.${expression}`;
+      return ASSET_DEFS[key] || getSpiritAvatarSrc(line, getSpiritStage(line), true);
+    }
+
+    function showSpiritDialog(poolKey, line, options = {}) {
+      const limits = { combo3: 3, t5: 2, stage_up: 3, building_upgrade: 2, item_reward: 3, revive: 2, rest: 1 };
+      const limit = limits[poolKey] || Infinity;
+      state.dialogCounts[poolKey] = state.dialogCounts[poolKey] || 0;
+      if (state.dialogCounts[poolKey] >= limit) return false;
+      const now = performance.now();
+      const signature = `${poolKey}:${line || 'global'}`;
+      const cooldownMs = options.cooldownMs ?? 1800;
+      if (!options.force && state.lastDialogAt && now - state.lastDialogAt < cooldownMs && state.lastDialogSignature !== signature) return false;
+      const text = pickDialog(poolKey, line);
+      if (!text) return false;
+      state.dialogCounts[poolKey]++;
+      if (line && SPIRITS[line]) {
+        const expression = options.expression || getDialogExpression(poolKey);
+        const src = getSpiritExpressionSrc(line, expression);
+        el.dialogBubble.classList.add('withAvatar');
+        el.dialogBubble.innerHTML = `<img src="${src}" alt="${SPIRITS[line].defaultName}"><span class="dialogText"><span class="dialogName">${escapeHtml(SPIRITS[line].defaultName)}</span>${escapeHtml(text)}</span>`;
+      } else {
+        el.dialogBubble.classList.remove('withAvatar');
+        el.dialogBubble.textContent = text;
+      }
+      state.lastDialogAt = now;
+      state.lastDialogSignature = signature;
+      el.dialogBubble.classList.add('show');
+      clearTimeout(state.dialogTimer);
+      state.dialogTimer = setTimeout(() => {
+        el.dialogBubble.classList.remove('show');
+      }, 3200);
+      return true;
+    }
+
+    function maybeShowSpiritIntro() {
+      if (save.spiritsIntroduced) return;
+      const params = new URLSearchParams(location.search);
+      if (params.has('debug') || params.has('manual')) {
+        save.spiritsIntroduced = true;
+        writeSave();
+        return;
+      }
+      save.spiritsIntroduced = true;
+      writeSave();
+      const text = ['Meet the team.'].concat(LINE_ORDER.map(line => {
+        const spirit = SPIRITS[line];
+        return `${spirit.defaultName}: ${spirit.role}`;
+      })).join('\n');
+      showModal('Friends', text, [
+        { label: 'OK', action: () => { state.paused = false; } },
+      ]);
+    }
+
+    function hideModal() {
+      el.modalLayer.classList.remove('show');
+      if (state.modalPausedGame && state.screen !== 'main' && !state.gameOver && !state.meditating) state.paused = false;
+      state.modalPausedGame = true;
+      updateMeditationOverlay();
+    }
+
+    function showUnlockModal(key) {
+      const item = ITEM_UNLOCKS[key];
+      showModal('New Item', `${item.name}: +1`, [
+        { label: 'OK', action: () => { state.paused = false; } },
+      ]);
+    }
+
+    function showBuildingUnlockModal(line) {
+      const buildingName = BUILDING_NAMES[line];
+      const skill = BUILDING_SKILLS[line];
+      showModal('New Home', `${buildingName}\nSkill: ${skill.name}\nTap ? for details.`, [
+        { label: 'Go See', action: () => { state.paused = false; } },
+      ]);
+    }
+
+    function showNewPlayerGuide() {
+      showModal('Tip', 'Merge twins.\nDouble tap: drop\nT5+T5: Miracle\n+: ad item', [
+        { label: 'Start', action: () => { state.paused = false; } },
+      ]);
+    }
+
+    function dailyLogin() {
+      const date = todayKey();
+      if (save.daily.date === date) return;
+      save.daily = { date, completed: { login: true } };
+      save.kingdomPower += 10;
+      writeSave();
+    }
+
+    function runSelfTests() {
+      const results = [];
+      const assert = (name, ok) => results.push(`${ok ? 'PASS' : 'FAIL'} ${name}`);
+      const p = (line, level) => ({ line, level, isJoker: false });
+
+      let b = createEmptyBoard();
+      b[8][0] = p('resource', 1);
+      b[8][1] = p('resource', 1);
+      mergeAt(b, 8, 0);
+      assert('Normal 2-to-1 merge', b[8][0]?.level === 2 && !b[8][1]);
+
+      b = createEmptyBoard();
+      b[8][0] = p('resource', 1);
+      b[8][1] = p('population', 1);
+      assert('Different lines do not merge', mergeAt(b, 8, 0) === null);
+
+      b = createEmptyBoard();
+      b[8][0] = p('resource', 5);
+      b[8][1] = p('resource', 5);
+      const t5Merge = mergeAt(b, 8, 0);
+      assert('T5 + T5 triggers miracle event', t5Merge?.type === 'miracle' && b[8][0]?.level === 5 && !b[8][1]);
+
+      b = createEmptyBoard();
+      b[0][0] = p('resource', 1);
+      let buildings = new Map([[cellKey(9, 0), { row: 9, col: 0, line: 'resource' }]]);
+      applyGravity(b, buildings);
+      assert('Buildings block gravity', b[8][0]?.line === 'resource');
+
+      b = createEmptyBoard();
+      b[6][0] = p('resource', 1);
+      b[8][0] = p('resource', 2);
+      b[8][0] = null;
+      applyGravity(b, new Map());
+      assert('Clear triggers gravity', b[9][0]?.level === 1);
+
+      b = createEmptyBoard();
+      b[8][0] = { line: null, level: 1, isJoker: true };
+      b[9][0] = p('tech', 4);
+      mergeAt(b, 8, 0);
+      assert('Joker + T4 = T5', b[8][0]?.line === 'tech' && b[8][0]?.level === 5 && !b[9][0]);
+
+      b = createEmptyBoard();
+      b[8][2] = p('resource', 4);
+      b[8][3] = p('resource', 4);
+      const t4Merge = mergeAt(b, 8, 2);
+      assert('T4 + T4 only creates T5', t4Merge?.type === 'normal' && b[8][2]?.level === 5 && !b[8][3]);
+
+      b = createEmptyBoard();
+      b[8][2] = p('resource', 5);
+      b[8][3] = p('resource', 5);
+      b[7][2] = p('population', 1);
+      b[9][2] = p('tech', 1);
+      b[8][1] = p('military', 1);
+      const miracle = mergeAt(b, 8, 2);
+      const cleared = triggerMiracleBurst(b, new Map(), miracle);
+      assert('T5 cross miracle clears 5 cells', cleared === 5 && !b[8][2] && !b[7][2] && !b[9][2] && !b[8][1] && !b[8][3]);
+
+      b = createEmptyBoard();
+      b[8][0] = { line: null, level: 5, isJoker: true };
+      b[9][0] = p('tech', 5);
+      const noMerge = mergeAt(b, 8, 0);
+      assert('Joker + T5 does not merge and remains', noMerge === null && b[8][0]?.isJoker && b[9][0]?.level === 5);
+
+      const backup = localStorage.getItem(SAVE_KEY);
+      localStorage.setItem(SAVE_KEY, '{bad json');
+      const damaged = loadSave();
+      assert('Damaged save does not blank screen', damaged.version === defaultSave.version);
+      if (backup === null) localStorage.removeItem(SAVE_KEY);
+      else localStorage.setItem(SAVE_KEY, backup);
+
+      const adBackup = clone(save.adState || defaultSave.adState);
+      save.adState = clone(defaultSave.adState);
+      save.adState.date = todayKey();
+      assert('Ad policy exposes mock status', AdService.status().mockResult === 'success');
+      assert('Ad service defaults to mock adapter', AdService.status().adapterName === 'mock');
+      assert('Ad test config blocks production ids', AdService.getTestConfig().productionIdsAllowed === false);
+      assert('No interstitial before level 11', AdService.canRequest('level_interstitial', { levelId: 10 }).reason === 'too_early');
+      assert('Level 11 can request interstitial', AdService.canRequest('level_interstitial', { levelId: 11 }).ok);
+      save.adState.counts.item_rewarded = AD_POLICY.item_rewarded.dailyLimit;
+      assert('Item rewarded ad daily limit works', AdService.canRequest('item_rewarded').reason === 'daily_limit');
+      save.adState = adBackup;
+
+      const text = results.join('\n');
+      console.log(text);
+      el.debugOutput.textContent = text;
+      return results.every(line => line.startsWith('PASS'));
+    }
+
+    function unlockAll() {
+      save.unlockedLines = LINE_ORDER.slice();
+      save.unlockedItems = Object.keys(ITEM_UNLOCKS);
+      for (const key of save.unlockedItems) save.itemCounts[key] = Math.max(save.itemCounts[key] || 0, 3);
+      writeSave();
+      updateUnlocks(9999);
+      renderItems();
+    }
+
+    function bindEvents() {
+      const startCurrentAdventure = (event) => {
+        event?.preventDefault?.();
+        const now = performance.now();
+        if (state.lastMapStartAt && now - state.lastMapStartAt < 250) return;
+        state.lastMapStartAt = now;
+        startAdventure(save.adventureLevel);
+      };
+      document.getElementById('adventureBtn').addEventListener('click', showAdventureMap);
+      document.getElementById('mapBackBtn').addEventListener('click', showMain);
+      el.mapStartBtn.addEventListener('click', startCurrentAdventure);
+      el.mapStartBtn.addEventListener('pointerup', startCurrentAdventure);
+      el.adventurePath.addEventListener('click', (event) => {
+        const cell = event.target.closest?.('.mapCell.current');
+        if (cell) startCurrentAdventure(event);
+      });
+      document.getElementById('classicBtn').addEventListener('click', startClassic);
+      document.getElementById('settingsBtn').addEventListener('click', openSettingsMenu);
+      el.gameSettingsBtn.addEventListener('click', openSettingsMenu);
+      el.meditationBtn.addEventListener('pointerup', handleMeditationPointer);
+      el.meditationBtn.addEventListener('click', handleMeditationClick);
+      el.modalCloseBtn.addEventListener('click', hideModal);
+      document.getElementById('achievementsBtn').addEventListener('click', () => {
+        const achievements = Object.values(save.achievements);
+        const list = achievements.length
+          ? `<span class="awardList">${achievements.map(a => `<span class="awardItem"><span class="awardIcon">★</span><span class="awardName">${escapeHtml(a.label)}</span><span class="awardPower">+${Number(a.power || 0)}</span></span>`).join('')}</span>`
+          : '<span class="modalLead">No achievements yet</span>';
+        showModal('Awards', list, undefined, { html: true });
+      });
+      document.getElementById('rankingBtn').addEventListener('click', () => {
+        showModal('Rank', `Best: ${save.classicBest.toLocaleString()}`);
+      });
+
+      for (const canvas of [el.adventureCanvas, el.classicCanvas]) {
+        canvas.addEventListener('pointermove', (event) => {
+          if (state.screen === 'main') return;
+          const point = cellFromPoint(event.clientX, event.clientY);
+          const { row, col } = point;
+          state.selectedCol = col;
+          if (state.activeTipKey) {
+            const activeBuilding = getBuildingAt(row, col);
+            if (cellKey(row, col) !== state.activeTipKey || !activeBuilding || !isBuildingTipHit(activeBuilding, point)) hideBuildingTip();
+          }
+        });
+        canvas.addEventListener('pointerleave', hideBuildingTip);
+        canvas.addEventListener('pointerdown', (event) => {
+          if (state.screen === 'main') return;
+          event.preventDefault();
+          const point = cellFromPoint(event.clientX, event.clientY);
+          const { row, col } = point;
+          state.selectedCol = col;
+          const building = getBuildingAt(row, col);
+          if (building) {
+            if (isBuildingTipHit(building, point)) {
+              showBuildingTip(building);
+              return;
+            }
+            if (building.ready && triggerBuildingSkill(building)) hideBuildingTip();
+            return;
+          }
+          if (state.activeItem === 'clear') {
+            if ((save.itemCounts.clear || 0) > 0 && clearCell(row, col)) {
+              save.itemCounts.clear--;
+              state.activeItem = null;
+              renderItems();
+            }
+            return;
+          }
+          const now = performance.now();
+          const previous = state.lastBoardTap;
+          const isDoubleTap = previous && previous.col === col && now - previous.at < 360;
+          state.lastBoardTap = { col, at: now };
+          if (isDoubleTap) {
+            state.lastBoardTap = null;
+            placeHeld(col);
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-classic-item]').forEach(button => {
+        button.addEventListener('click', () => useItem(button.dataset.classicItem));
+      });
+
+      window.addEventListener('keydown', (event) => {
+        if (state.screen === 'main') return;
+        if (event.key === 'ArrowLeft') state.selectedCol = clamp(state.selectedCol - 1, 0, COLS - 1);
+        if (event.key === 'ArrowRight') state.selectedCol = clamp(state.selectedCol + 1, 0, COLS - 1);
+        if (event.key === ' ' || event.key === 'Enter' || event.key === 'ArrowDown') placeHeld(state.selectedCol);
+        if (event.key === 'Escape') showMain();
+      });
+
+      window.addEventListener('resize', resizeActiveCanvas);
+      document.getElementById('debugT5').addEventListener('click', () => { state.heldPiece = { line: getAvailableLines()[0] || 'resource', level: 5, isJoker: false }; });
+      document.getElementById('debugJoker').addEventListener('click', () => { state.heldPiece = { line: null, level: 1, isJoker: true }; });
+      document.getElementById('debugUnlock').addEventListener('click', unlockAll);
+      document.getElementById('debugReset').addEventListener('click', () => { localStorage.removeItem(SAVE_KEY); location.reload(); });
+      document.getElementById('debugTests').addEventListener('click', runSelfTests);
+      el.dropSpeedControl.addEventListener('input', () => {
+        state.dropInterval = Number(el.dropSpeedControl.value);
+        state.lastDropAt = performance.now();
+        updateHUD();
+      });
+      el.mockAdControl.addEventListener('change', () => {
+        AdService.setMockResult(el.mockAdControl.value);
+        updateHUD();
+      });
+      bindDebugDrag();
+    }
+
+    function bindDebugDrag() {
+      let dragging = false;
+      let offsetX = 0;
+      let offsetY = 0;
+      const startDrag = (clientX, clientY) => {
+        dragging = true;
+        const rect = el.debugPanel.getBoundingClientRect();
+        offsetX = clientX - rect.left;
+        offsetY = clientY - rect.top;
+      };
+      const moveDrag = (clientX, clientY) => {
+        if (!dragging) return;
+        const phoneRect = document.getElementById('phone').getBoundingClientRect();
+        const panelRect = el.debugPanel.getBoundingClientRect();
+        const left = clamp(clientX - phoneRect.left - offsetX, 4, phoneRect.width - panelRect.width - 4);
+        const top = clamp(clientY - phoneRect.top - offsetY, 4, phoneRect.height - panelRect.height - 4);
+        el.debugPanel.style.left = `${left}px`;
+        el.debugPanel.style.top = `${top}px`;
+        el.debugPanel.style.right = 'auto';
+        el.debugPanel.style.bottom = 'auto';
+      };
+      const endDrag = () => {
+        dragging = false;
+      };
+      el.debugDrag.addEventListener('pointerdown', (event) => {
+        startDrag(event.clientX, event.clientY);
+        el.debugDrag.setPointerCapture?.(event.pointerId);
+      });
+      window.addEventListener('pointermove', (event) => {
+        moveDrag(event.clientX, event.clientY);
+      });
+      window.addEventListener('pointerup', endDrag);
+      el.debugDrag.addEventListener('mousedown', (event) => {
+        startDrag(event.clientX, event.clientY);
+      });
+      window.addEventListener('mousemove', (event) => {
+        moveDrag(event.clientX, event.clientY);
+      });
+      window.addEventListener('mouseup', endDrag);
+      el.debugDrag.addEventListener('touchstart', (event) => {
+        const touch = event.touches[0];
+        if (touch) startDrag(touch.clientX, touch.clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', (event) => {
+        const touch = event.touches[0];
+        if (touch) moveDrag(touch.clientX, touch.clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', endDrag);
+      el.debugDrag.addEventListener('dblclick', () => {
+        el.debugPanel.style.left = '';
+        el.debugPanel.style.top = '78px';
+        el.debugPanel.style.right = 'auto';
+        el.debugPanel.style.bottom = 'auto';
+      });
+    }
+
+    function bootstrap() {
+      renderMainMeta();
+      bindEvents();
+      if (window.CapacitorAdMobBridge && typeof window.CapacitorAdMobBridge.isAvailable === 'function' && window.CapacitorAdMobBridge.isAvailable()) {
+        AdService.setAdapter('capacitor_test');
+      }
+      AssetManager.load(ASSET_DEFS).catch(error => console.warn('AssetManager load failed', error));
+      maybeShowSpiritIntro();
+      if (new URLSearchParams(location.search).has('debug')) el.debugPanel.classList.add('show');
+      requestAnimationFrame(tick);
+      window.Mergefolk = {
+      version: '5.23',
+        saveKey: SAVE_KEY,
+        assets: AssetManager,
+        ads: AdService,
+        adTestConfig: AD_TEST_CONFIG,
+        state,
+        save,
+        runSelfTests,
+        startAdventure,
+        showAdventureMap,
+        startClassic,
+        showMain,
+        checkModeProgress,
+        unlockAll,
+        openSettingsMenu,
+        renderAdventureMap,
+        showBuildingTip,
+        hideBuildingTip,
+        showSpiritDialog,
+        getSpiritStage,
+        getSpiritProgress,
+        onMergeComplete,
+        showSpiritDetail,
+        endGame,
+        setMeditation,
+        toggleMeditation,
+        initAudio,
+        startBgm,
+        stopBgm,
+        isMusicMuted,
+        isSfxMuted,
+        toggleMusicMute,
+        toggleSfxMute,
+        useDailyRevive,
+        useAdRevive,
+        useItem,
+        renderItems,
+        grantItemByAd,
+        applyRewardedItem,
+        canUseDailyRevive,
+        getBuildingAt,
+        getLayout: () => ({ ...layout }),
+      };
+    }
+
+    bootstrap();
+  })();
+  </script>
+</body>
+</html>
